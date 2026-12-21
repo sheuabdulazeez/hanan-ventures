@@ -6,6 +6,7 @@ use std::{
     time::Duration,
 };
 
+#[cfg(desktop)]
 use printers::common::base::job::PrinterJobOptions;
 
 use image::{DynamicImage, GrayImage};
@@ -213,6 +214,12 @@ impl PrinterManager {
             .clone())
     }
 
+    #[cfg(mobile)]
+    pub fn list_printers() -> Vec<PrinterInfo> {
+        Vec::new()
+    }
+
+    #[cfg(desktop)]
     pub fn list_printers() -> Vec<PrinterInfo> {
         printers::get_printers()
             .into_iter()
@@ -256,6 +263,21 @@ impl PrinterManager {
         result
     }
 
+    #[cfg(mobile)]
+    fn print_via_spooler(_printer_port: &str, _data: &[u8]) -> Result<String, String> {
+        Err("Receipt printing is not supported on this device yet".into())
+    }
+
+    #[cfg(mobile)]
+    fn print_via_serial(
+        _printer_port: &str,
+        _data: &[u8],
+        _config: Option<SerialPrintConfig>,
+    ) -> Result<String, String> {
+        Err("Receipt printing is not supported on this device yet".into())
+    }
+
+    #[cfg(desktop)]
     fn print_via_spooler(printer_port: &str, data: &[u8]) -> Result<String, String> {
         if let Some(printer) = printers::get_printer_by_name(printer_port) {
             printer
@@ -275,6 +297,7 @@ impl PrinterManager {
         ))
     }
 
+    #[cfg(desktop)]
     fn print_via_serial(
         printer_port: &str,
         data: &[u8],
@@ -322,6 +345,7 @@ impl PrinterManager {
         ))
     }
 
+    #[cfg(desktop)]
     fn parse_parity(value: Option<&str>) -> Result<serialport::Parity, String> {
         match value.unwrap_or("none").to_lowercase().as_str() {
             "none" => Ok(serialport::Parity::None),
@@ -331,6 +355,7 @@ impl PrinterManager {
         }
     }
 
+    #[cfg(desktop)]
     fn parse_stop_bits(value: Option<u8>) -> Result<serialport::StopBits, String> {
         match value.unwrap_or(1) {
             1 => Ok(serialport::StopBits::One),
@@ -339,6 +364,7 @@ impl PrinterManager {
         }
     }
 
+    #[cfg(desktop)]
     fn parse_data_bits(value: Option<u8>) -> Result<serialport::DataBits, String> {
         match value.unwrap_or(8) {
             5 => Ok(serialport::DataBits::Five),
@@ -349,6 +375,7 @@ impl PrinterManager {
         }
     }
 
+    #[cfg(desktop)]
     fn parse_flow_control(value: Option<&str>) -> Result<serialport::FlowControl, String> {
         match value.unwrap_or("none").to_lowercase().as_str() {
             "none" => Ok(serialport::FlowControl::None),

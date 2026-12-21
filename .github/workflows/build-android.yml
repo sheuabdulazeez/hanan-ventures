@@ -1,0 +1,69 @@
+name: Build Android
+
+on:
+  push:
+    branches: [main, ccr-9fad5596-5oyep7]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Install frontend dependencies
+        run: bun install
+
+      # The committed keystore.properties points at a path on a developer's Mac;
+      # sign with the repo's upload keystore instead.
+      - name: Configure release signing
+        run: |
+          props=src-tauri/gen/android/keystore.properties
+          sed -i "s|^storeFile=.*|storeFile=$GITHUB_WORKSPACE/upload-keystore.jks|" "$props"
+
+      - name: Build APK
+        env:
+          NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
+        run: bun tauri android build --apk --target aarch64 --target armv7
+
+      - name: Collect APK
+        run: |
+          mkdir -p out
+          cp src-tauri/gen/android/app/build/outputs/apk/universal/release/*.apk out/POS-System-android.apk
+
+      # Publishes the APK to a rolling "android-latest" GitHub Release.
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          target_commitish: ${{ github.sha }}
+          name: "POS System – latest Android build"
+          body: "Automatic Android build. Download POS-System-android.apk below and open it on the tablet to install."
+          files: out/POS-System-android.apk
+
+      - name: Keep the APK as a workflow artifact too
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: out/POS-System-android.apk
