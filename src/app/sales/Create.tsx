@@ -635,9 +635,9 @@ export default function CreateSales() {
                     )}
                   </div>
 
-                  {/* Multi-unit Selection Overlay on Hover */}
+                  {/* Unit choice, always visible: touch screens have no hover */}
                   {product.product_units && product.product_units.length > 1 && (
-                    <div className="absolute inset-x-0 bottom-0 bg-white/95 p-3 transform translate-y-full group-hover:translate-y-0 transition-transform duration-300 flex flex-wrap gap-1.5 justify-center border-t border-slate-100">
+                    <div className="mt-3 pt-3 flex flex-wrap gap-1.5 border-t border-slate-100">
                       {product.product_units.map((pu) => (
                         <button
                           key={pu.unit_id}
@@ -645,9 +645,10 @@ export default function CreateSales() {
                             e.stopPropagation();
                             handleAddProduct(product, pu.unit_id);
                           }}
-                          className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white text-[9px] font-black uppercase transition-colors border border-slate-200"
+                          className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white text-[10px] font-black uppercase transition-colors border border-slate-200"
+                          title={formatCurrency(pu.selling_price)}
                         >
-                          {pu.unit?.abbrev || 'unit'}
+                          + {pu.unit?.abbrev || 'unit'} · {formatCurrency(pu.selling_price)}
                         </button>
                       ))}
                     </div>

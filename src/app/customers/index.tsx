@@ -145,7 +145,7 @@ export default function Customers() {
                           </div>
                         </TableCell>
                         <TableCell className="text-right px-6 py-4">
-                          <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <div className="flex justify-end gap-2">
                             <Button
                               variant="ghost"
                               size="sm"

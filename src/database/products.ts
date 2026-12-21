@@ -88,6 +88,7 @@ export async function createProduct(
     );
 
     if (product.product_units && product.product_units.length > 0) {
+      validateProductUnits(product.product_units);
       for (const pu of product.product_units) {
         await db.executeQuery(
           'INSERT INTO product_units (product_id, unit_id, conversion_to_base, selling_price, is_primary) VALUES ($1, $2, $3, $4, $5)',
@@ -127,28 +128,76 @@ export async function updateProduct(id: string, product: Partial<Omit<TProduct, 
   );
 }
 
-export async function updateProductUnits(
-  productId: string,
-  units: Omit<TProductUnit, "id" | "product_id" | "created_at" | "updated_at">[]
-) {
+type UnitInput = Omit<TProductUnit, "id" | "product_id" | "created_at" | "updated_at">;
+
+/** Throws a readable error if the unit list can't be saved as-is. */
+export function validateProductUnits(units: UnitInput[]) {
+  const seen = new Set<string>();
+  for (const u of units) {
+    if (!u.unit_id) {
+      throw new Error("Every unit row needs a unit selected. Pick one or remove the empty row.");
+    }
+    if (seen.has(u.unit_id)) {
+      throw new Error("The same unit is listed more than once. Each unit can only appear once per product.");
+    }
+    seen.add(u.unit_id);
+    if (!Number.isFinite(Number(u.conversion_to_base)) || Number(u.conversion_to_base) <= 0) {
+      throw new Error("Each unit needs a conversion greater than zero (e.g. 1 pack = 12 pieces).");
+    }
+    if (!Number.isFinite(Number(u.selling_price)) || Number(u.selling_price) < 0) {
+      throw new Error("Each unit needs a valid selling price.");
+    }
+  }
+  if (units.length > 0 && units.filter(u => u.is_primary).length !== 1) {
+    throw new Error("Exactly one unit must be the main selling unit.");
+  }
+}
+
+export async function updateProductUnits(productId: string, units: UnitInput[]) {
+  validateProductUnits(units);
   const db = await initDatabase();
   try {
     await db.beginTransaction();
 
-    // Remove existing units
-    await db.executeQuery('DELETE FROM product_units WHERE product_id = $1', [productId]);
+    const existing = await db.select<{ id: string; unit_id: string }[]>(
+      'SELECT id, unit_id FROM product_units WHERE product_id = $1',
+      [productId]
+    );
 
-    // Insert new units
+    // Update rows in place so purchase orders that point at a unit keep working;
+    // only units that were actually removed get deleted.
     for (const pu of units) {
-      await db.executeQuery(
-        'INSERT INTO product_units (product_id, unit_id, conversion_to_base, selling_price, is_primary) VALUES ($1, $2, $3, $4, $5)',
-        [productId, pu.unit_id, pu.conversion_to_base, pu.selling_price, pu.is_primary ? 1 : 0]
+      const match = existing.find(e => e.unit_id === pu.unit_id);
+      if (match) {
+        await db.executeQuery(
+          `UPDATE product_units
+             SET conversion_to_base = $1, selling_price = $2, is_primary = $3, updated_at = CURRENT_TIMESTAMP
+           WHERE id = $4`,
+          [Number(pu.conversion_to_base), Number(pu.selling_price), pu.is_primary ? 1 : 0, match.id]
+        );
+      } else {
+        await db.executeQuery(
+          'INSERT INTO product_units (product_id, unit_id, conversion_to_base, selling_price, is_primary) VALUES ($1, $2, $3, $4, $5)',
+          [productId, pu.unit_id, Number(pu.conversion_to_base), Number(pu.selling_price), pu.is_primary ? 1 : 0]
+        );
+      }
+    }
+
+    for (const old of existing.filter(e => !units.some(u => u.unit_id === e.unit_id))) {
+      const used = await db.selectOne<{ n: number }>(
+        `SELECT (SELECT COUNT(*) FROM purchase_order_items WHERE unit_id = $1)
+              + (SELECT COUNT(*) FROM purchase_receipt_items WHERE unit_id = $1) AS n`,
+        [old.id]
       );
+      if (used && Number(used.n) > 0) {
+        throw new Error("A unit you removed is used on a purchase order, so it can't be deleted. Keep the unit and change its price instead.");
+      }
+      await db.executeQuery('DELETE FROM product_units WHERE id = $1', [old.id]);
     }
 
     await db.commit();
   } catch (error) {
-    await db.rollback();
+    try { await db.rollback(); } catch { }
     throw error;
   }
 }

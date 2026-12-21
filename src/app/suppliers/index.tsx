@@ -206,7 +206,7 @@ export default function Suppliers() {
                           </div>
                         </TableCell>
                         <TableCell className="text-right px-6 py-4">
-                          <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <div className="flex justify-end gap-2">
                             <AlertDialog open={deleteTarget?.id === supplier.id} onOpenChange={(open) => !open && closeDeleteDialog()}>
                               <AlertDialogTrigger asChild>
                                 <Button

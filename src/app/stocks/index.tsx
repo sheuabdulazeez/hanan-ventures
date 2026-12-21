@@ -55,12 +55,11 @@ import {
   Box,
   PlusCircle,
   MinusCircle,
-  CheckCircle2,
   Settings2,
   Info
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { getCommonUnits, updateProductUnits } from "@/database/products";
+import { getCommonUnits, updateProductUnits, validateProductUnits } from "@/database/products";
 import { TCommonUnit, TProductUnit } from '@/types/database';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -162,8 +161,35 @@ export default function Stocks() {
       unit_id: "",
       conversion_to_base: 1,
       selling_price: 0,
-      is_primary: editProductUnits.length === 0
+      is_primary: false
     }])
+  }
+
+  const changeBaseUnit = (unitId: string) => {
+    setEditBaseUnitId(unitId)
+    // The base unit is what the main (primary) unit is sold in, at 1:1.
+    setEditProductUnits(prev => prev.filter(u => u.is_primary || u.unit_id !== unitId))
+  }
+
+  // Full unit list to save: the base unit as the main unit, plus any variations.
+  const buildUnitsToSave = () => {
+    if (!selectedProduct) return [];
+    const primary = editProductUnits.find(u => u.is_primary);
+    const main = {
+      unit_id: editBaseUnitId,
+      conversion_to_base: 1,
+      selling_price: primary?.selling_price ?? selectedProduct.selling_price,
+      is_primary: true
+    };
+    const variations = hasVariations
+      ? editProductUnits.filter(u => !u.is_primary).map(u => ({
+        unit_id: u.unit_id,
+        conversion_to_base: u.conversion_to_base,
+        selling_price: u.selling_price,
+        is_primary: false
+      }))
+      : [];
+    return [main, ...variations];
   }
 
   const removeUnitRow = (index: number) => {
@@ -180,21 +206,8 @@ export default function Stocks() {
         await updateProduct(selectedProduct.id, {
           name: editForm.name,
           category: editForm.category,
-          reorder_level: editForm.stockAlert,
-          base_unit: editBaseUnitId || null
+          reorder_level: editForm.stockAlert
         });
-
-        // Also update units if they were changed (basic sync)
-        const unitsToSave = hasVariations ? editProductUnits : editProductUnits.filter(u => u.is_primary);
-        const shouldSyncUnits = editProductUnits.length > 0 || (!hasVariations && (selectedProduct.product_units?.length || 0) > 0);
-        if (shouldSyncUnits) {
-          await updateProductUnits(selectedProduct.id, unitsToSave.map(u => ({
-            unit_id: u.unit_id,
-            conversion_to_base: u.conversion_to_base,
-            selling_price: u.selling_price,
-            is_primary: u.is_primary
-          })));
-        }
       } else if (activeTab === "quantity") {
         if (quantityChange) {
           await updateProductQuantity(
@@ -213,20 +226,12 @@ export default function Stocks() {
           await updateProductPrices(selectedProduct.id, priceUpdates, adjustmentReason, user.id);
         }
       } else if (activeTab === "units") {
+        const unitsToSave = buildUnitsToSave();
+        validateProductUnits(unitsToSave);
         await updateProduct(selectedProduct.id, {
           base_unit: editBaseUnitId || null
         });
-
-        const unitsToSave = hasVariations ? editProductUnits : editProductUnits.filter(u => u.is_primary);
-        const shouldSyncUnits = editProductUnits.length > 0 || (!hasVariations && (selectedProduct.product_units?.length || 0) > 0);
-        if (shouldSyncUnits) {
-          await updateProductUnits(selectedProduct.id, unitsToSave.map(u => ({
-            unit_id: u.unit_id,
-            conversion_to_base: u.conversion_to_base,
-            selling_price: u.selling_price,
-            is_primary: u.is_primary
-          })));
-        }
+        await updateProductUnits(selectedProduct.id, unitsToSave);
       }
 
       await loadProducts();
@@ -247,10 +252,11 @@ export default function Stocks() {
         description: `Product ${activeTab} updated successfully`,
       });
     } catch (error) {
+      const message = error instanceof Error ? error.message : typeof error === "string" ? error : "";
       toast({
         variant: "destructive",
-        title: "Error",
-        description: `Failed to update product ${activeTab}`,
+        title: `Failed to update product ${activeTab}`,
+        description: message || "Please check the values and try again.",
       });
     }
   };
@@ -526,7 +532,7 @@ export default function Stocks() {
                           </TableCell>
                           {isAdmin && (
                             <TableCell className="text-right px-6 py-4 space-x-1">
-                              <div className="flex justify-end opacity-0 group-hover:opacity-100 transition-opacity">
+                              <div className="flex justify-end">
                                 <Button
                                   variant="ghost"
                                   size="sm"
@@ -550,7 +556,7 @@ export default function Stocks() {
                                         });
                                         setNewSellingPrice(p.selling_price);
                                         setNewCostPrice(p.cost_price);
-                                        setEditBaseUnitId(p.base_unit || "");
+                                        setEditBaseUnitId(p.base_unit || p.product_units?.find(u => u.is_primary)?.unit_id || "");
                                         const units = p.product_units ? p.product_units.map(u => ({ ...u })) : [];
                                         setEditProductUnits(units);
                                         setHasVariations(units.some(u => !u.is_primary));
@@ -640,9 +646,11 @@ export default function Stocks() {
                                                       <SelectValue placeholder="Select Unit" />
                                                     </SelectTrigger>
                                                     <SelectContent>
-                                                      {commonUnits.map(unit => (
-                                                        <SelectItem key={unit.id} value={unit.id} className="font-bold uppercase text-[10px]">{unit.abbrev}</SelectItem>
-                                                      ))}
+                                                      {commonUnits
+                                                        .filter(unit => unit.id === editBaseUnitId || editProductUnits.some(pu => pu.unit_id === unit.id))
+                                                        .map(unit => (
+                                                          <SelectItem key={unit.id} value={unit.id} className="font-bold uppercase text-[10px]">{unit.abbrev}</SelectItem>
+                                                        ))}
                                                     </SelectContent>
                                                   </Select>
                                                 </div>
@@ -732,7 +740,7 @@ export default function Stocks() {
                                             </div>
                                             <div className="p-4 bg-slate-50 border border-slate-100 rounded-xl">
                                               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2 block">Base Inventory Unit</Label>
-                                              <Select value={editBaseUnitId} onValueChange={setEditBaseUnitId}>
+                                              <Select value={editBaseUnitId} onValueChange={changeBaseUnit}>
                                                 <SelectTrigger className="h-11 bg-white border-slate-200 font-bold">
                                                   <SelectValue placeholder="Select Base Unit" />
                                                 </SelectTrigger>
@@ -755,42 +763,37 @@ export default function Stocks() {
                                                 </div>
 
                                                 <div className="space-y-2 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
-                                                  {editProductUnits.filter(u => !u.is_primary).map((u, idx) => (
+                                                  {editProductUnits.map((u, idx) => u.is_primary ? null : (
                                                     <div key={idx} className="p-3 bg-white border border-slate-100 rounded-xl space-y-3 shadow-sm">
                                                       <div className="grid grid-cols-2 gap-3">
                                                         <div className="space-y-1">
                                                           <Label className="text-[9px] font-black uppercase text-slate-400">Unit Type</Label>
-                                                          <Select value={u.unit_id} onValueChange={(val) => updateUnitRow(editProductUnits.indexOf(u), 'unit_id', val)}>
+                                                          <Select value={u.unit_id} onValueChange={(val) => updateUnitRow(idx, 'unit_id', val)}>
                                                             <SelectTrigger className="h-9 bg-slate-50 border-none font-bold text-xs uppercase">
                                                               <SelectValue placeholder="Unit" />
                                                             </SelectTrigger>
                                                             <SelectContent>
-                                                              {commonUnits.map(unit => (
-                                                                <SelectItem key={unit.id} value={unit.id} className="font-bold uppercase text-[10px]">{unit.abbrev}</SelectItem>
-                                                              ))}
+                                                              {commonUnits
+                                                                .filter(unit => unit.id === u.unit_id || (unit.id !== editBaseUnitId && !editProductUnits.some(other => other.unit_id === unit.id)))
+                                                                .map(unit => (
+                                                                  <SelectItem key={unit.id} value={unit.id} className="font-bold uppercase text-[10px]">{unit.name} ({unit.abbrev})</SelectItem>
+                                                                ))}
                                                             </SelectContent>
                                                           </Select>
                                                         </div>
                                                         <div className="space-y-1">
-                                                          <Label className="text-[9px] font-black uppercase text-slate-400">Conv. Rate</Label>
-                                                          <Input type="number" value={u.conversion_to_base} onChange={(e) => updateUnitRow(editProductUnits.indexOf(u), 'conversion_to_base', parseFloat(e.target.value))} className="h-9 bg-slate-50 border-none font-bold text-xs" />
+                                                          <Label className="text-[9px] font-black uppercase text-slate-400">
+                                                            {commonUnits.find(c => c.id === editBaseUnitId)?.abbrev || 'Base units'} per unit
+                                                          </Label>
+                                                          <Input type="number" min="0" value={u.conversion_to_base} onChange={(e) => updateUnitRow(idx, 'conversion_to_base', parseFloat(e.target.value))} className="h-9 bg-slate-50 border-none font-bold text-xs" />
                                                         </div>
                                                       </div>
                                                       <div className="flex items-center gap-2">
                                                         <div className="flex-1 space-y-1">
-                                                          <Label className="text-[9px] font-black uppercase text-slate-400">Price Modifier (₦)</Label>
-                                                          <Input type="number" value={u.selling_price} onChange={(e) => updateUnitRow(editProductUnits.indexOf(u), 'selling_price', parseFloat(e.target.value))} className="h-9 bg-slate-50 border-none font-bold text-xs text-emerald-600" />
+                                                          <Label className="text-[9px] font-black uppercase text-slate-400">Selling Price (₦)</Label>
+                                                          <Input type="number" min="0" value={u.selling_price} onChange={(e) => updateUnitRow(idx, 'selling_price', parseFloat(e.target.value))} className="h-9 bg-slate-50 border-none font-bold text-xs text-emerald-600" />
                                                         </div>
                                                         <div className="flex items-end h-full pt-4">
-                                                          <Button
-                                                            type="button"
-                                                            variant={u.is_primary ? "default" : "outline"}
-                                                            size="sm"
-                                                            onClick={() => updateUnitRow(editProductUnits.indexOf(u), 'is_primary', true)}
-                                                            className={cn("h-9 border-slate-100 text-[9px] font-black uppercase rounded-lg px-2", u.is_primary && "bg-slate-900 border-slate-900")}
-                                                          >
-                                                            {u.is_primary ? <CheckCircle2 className="w-3 h-3 mr-1" /> : "Primary"}
-                                                          </Button>
                                                           <Button type="button" variant="ghost" size="sm" onClick={() => removeUnitRow(idx)} className="h-9 text-rose-500 hover:text-rose-600 hover:bg-rose-50 ml-1 rounded-lg">
                                                             <Trash2 className="w-3.5 h-3.5" />
                                                           </Button>

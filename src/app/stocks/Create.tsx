@@ -137,8 +137,10 @@ export default function CreateStock() {
           is_primary: true
         }];
 
-        if (enableUnitPricing && productUnits.length > 0) {
-          finalUnits = [...finalUnits, ...productUnits];
+        // Bulk entry adds the purchase unit (e.g. Pack) as a selling unit too, so keep
+        // those rows even when the Variations switch itself was left off.
+        if ((enableUnitPricing || bulkEntryEnabled) && productUnits.length > 0) {
+          finalUnits = [...finalUnits, ...productUnits.filter(u => u.unit_id !== values.unitId)];
         }
       }
 
@@ -160,9 +162,10 @@ export default function CreateStock() {
       navigate("/dashboard/stocks")
     } catch (error) {
       console.error('Product Creation Error:', error)
+      const message = error instanceof Error ? error.message : typeof error === "string" ? error : ""
       toast({
-        title: "Catalog Fault",
-        description: "Failed to synchronize product data.",
+        title: "Could not save product",
+        description: message || "Please check the values and try again.",
         variant: "destructive",
       })
     } finally {
