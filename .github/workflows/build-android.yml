@@ -44,9 +44,9 @@ jobs:
           sed -i "s|^storeFile=.*|storeFile=$GITHUB_WORKSPACE/upload-keystore.jks|" "$props"
 
       - name: Build APK
-        env:
-          NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
-        run: bun tauri android build --apk --target aarch64 --target armv7
+        run: |
+          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          bun tauri android build --apk --target aarch64 --target armv7
 
       - name: Collect APK
         run: |
