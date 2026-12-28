@@ -1,3 +1,4 @@
+import { parseDbDate } from "@/lib/date";
 import { useEffect, useState } from "react";
 import { format } from "date-fns";
 import { Supplier } from "@/database/suppliers";
@@ -256,7 +257,7 @@ export default function Payments({ suppliers }: PaymentsProps) {
                       </TableCell>
                       <TableCell className="text-xs font-medium text-slate-500">
                         {payable.order_date
-                          ? format(new Date(payable.order_date), "MMM dd, yyyy")
+                          ? format(parseDbDate(payable.order_date), "MMM dd, yyyy")
                           : "N/A"}
                       </TableCell>
                       <TableCell className="text-right text-xs font-bold text-slate-700">
@@ -336,7 +337,7 @@ export default function Payments({ suppliers }: PaymentsProps) {
                     return (
                       <TableRow key={payment.id} className="border-slate-50">
                         <TableCell className="text-xs font-medium text-slate-500">
-                          {format(new Date(payment.payment_date), "MMM dd, yyyy")}
+                          {format(parseDbDate(payment.payment_date), "MMM dd, yyyy")}
                         </TableCell>
                         <TableCell className="text-xs font-black uppercase text-slate-900">
                           {payment.payment_method}

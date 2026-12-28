@@ -1,3 +1,4 @@
+import { parseDbDate } from "@/lib/date";
 import { useState, useEffect } from "react";
 import { format, startOfWeek, endOfWeek, subDays } from "date-fns";
 import {
@@ -25,7 +26,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Search, ArrowUpDown, Receipt, User, Calendar, Undo2, ChevronRight, FileText, Filter, FileDown } from "lucide-react";
-import { getSales, getSaleItems, getSaleById } from "@/database/sales";
+import { getSales, getSaleItems, getSaleById, getSaleRefunds } from "@/database/sales";
+import { round2 } from "@/database";
 import SaleReturnDialog from "@/components/SaleReturnDialog";
 import { TSale, TSaleItem } from "@/types/database";
 import PrintInvoiceButton from "@/components/PrintInvoiceButton";
@@ -45,6 +47,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+
+type TRefunds = Awaited<ReturnType<typeof getSaleRefunds>>;
 
 export default function SalesPage() {
   const { auth: { user } } = useAppStore();
@@ -136,7 +140,7 @@ export default function SalesPage() {
     setFilteredSales(sorted);
   };
 
-  const buildExportRows = (salesToExport: TSale[]) => {
+  const buildExportRows = (salesToExport: TSale[], refunds: TRefunds) => {
     return salesToExport.map((sale) => {
       const payments = sale.payments || [];
       const totals = payments.reduce(
@@ -153,11 +157,13 @@ export default function SalesPage() {
       );
 
       return {
-        Date: format(new Date(sale.created_at), "yyyy-MM-dd HH:mm"),
+        Date: format(parseDbDate(sale.created_at), "yyyy-MM-dd HH:mm"),
         Reference: sale.id,
         Customer: sale.customer_name || "Guest",
         Cashier: sale.employee_name || "",
-        Total: sale.total_amount,
+        Total: round2(sale.total_amount - (sale.returned_amount || 0)),
+        Returned: sale.returned_amount || 0,
+        Refunded: round2(refunds.filter((r) => r.sale_id === sale.id).reduce((sum, r) => sum + r.amount, 0)),
         Discount: sale.discount || 0,
         Paid: totals.paid,
         Cash: totals.cash,
@@ -175,15 +181,15 @@ export default function SalesPage() {
     if (start) start.setHours(0, 0, 0, 0);
     if (end) end.setHours(23, 59, 59, 999);
     return salesToExport.filter((sale) => {
-      const dt = new Date(sale.created_at);
+      const dt = parseDbDate(sale.created_at);
       if (start && dt < start) return false;
       if (end && dt > end) return false;
       return true;
     });
   };
 
-  const getPaymentTotals = (salesToExport: TSale[]) => {
-    return salesToExport.reduce(
+  const getPaymentTotals = (salesToExport: TSale[], refunds: TRefunds) => {
+    const totals = salesToExport.reduce(
       (acc, sale) => {
         const payments = sale.payments || [];
         for (const p of payments) {
@@ -197,6 +203,16 @@ export default function SalesPage() {
       },
       { cash: 0, pos: 0, transfer: 0, total: 0 }
     );
+
+    // Take refunds back out, so the totals are the money actually kept.
+    const exported = new Set(salesToExport.map((sale) => sale.id));
+    for (const r of refunds) {
+      if (!exported.has(r.sale_id)) continue;
+      const method = r.refund_method?.toLowerCase();
+      if (method === "cash" || method === "pos" || method === "transfer") totals[method] -= r.amount;
+      totals.total -= r.amount;
+    }
+    return totals;
   };
 
   const downloadBlob = async (blob: Blob, filename: string) => {
@@ -209,8 +225,9 @@ export default function SalesPage() {
     try {
       setIsExporting(true);
       const scoped = filterByDateRange(filteredSales);
-      const rows = buildExportRows(scoped);
-      const totals = getPaymentTotals(scoped);
+      const refunds = await getSaleRefunds();
+      const rows = buildExportRows(scoped, refunds);
+      const totals = getPaymentTotals(scoped, refunds);
       const sheet = XLSX.utils.json_to_sheet(rows);
       XLSX.utils.sheet_add_aoa(sheet, [
         [],
@@ -236,7 +253,7 @@ export default function SalesPage() {
     try {
       setIsExporting(true);
       const scoped = filterByDateRange(filteredSales);
-      const totals = getPaymentTotals(scoped);
+      const totals = getPaymentTotals(scoped, await getSaleRefunds());
       const doc = (
         <SalesReportPDF
           sales={scoped}
@@ -386,7 +403,7 @@ export default function SalesPage() {
                         <TableCell className="py-4">
                           <div className="flex items-center gap-2">
                             <Calendar className="w-3.5 h-3.5 text-slate-300" />
-                            <p className="text-xs font-bold text-slate-700">{format(new Date(sale.created_at), "MMM dd, HH:mm")}</p>
+                            <p className="text-xs font-bold text-slate-700">{format(parseDbDate(sale.created_at), "MMM dd, HH:mm")}</p>
                           </div>
                         </TableCell>
                         <TableCell className="py-4 font-bold text-slate-900 text-sm">
@@ -467,7 +484,7 @@ export default function SalesPage() {
                     </div>
                     <div className="space-y-1">
                       <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2"><Calendar className="w-3 h-3" /> Registry</p>
-                      <p className="font-bold text-slate-900">{format(new Date(selectedSale.created_at), "PPpp")}</p>
+                      <p className="font-bold text-slate-900">{format(parseDbDate(selectedSale.created_at), "PPpp")}</p>
                     </div>
                   </div>
 

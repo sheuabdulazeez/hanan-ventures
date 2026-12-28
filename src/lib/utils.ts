@@ -1,3 +1,4 @@
+import { parseDbDate } from "@/lib/date";
 import { TSale, TSaleItem } from "@/types/database";
 import { clsx, type ClassValue } from "clsx";
 import { format } from "date-fns";
@@ -401,11 +402,11 @@ export const invoiceHtml = (
             <div class="flex justify-between gap-2">
               <div>
                   <span>Date:</span>
-                  <span>${format(new Date(sale.created_at), "dd/MM/yyyy")}</span>
+                  <span>${format(parseDbDate(sale.created_at), "dd/MM/yyyy")}</span>
               </div>
               <div>
                   <span>Time:</span>
-                  <span>${format(new Date(sale.created_at), "HH:mm:ss")}</span>
+                  <span>${format(parseDbDate(sale.created_at), "HH:mm:ss")}</span>
               </div>
             </div>
             ${sale.customer_name && sale.customer_name !== 'Walk-in Customer' ? `
@@ -597,7 +598,7 @@ export const enhancedInvoiceHtml = (
   }
 ) => {
   const { businessInfo, receiptSettings, systemSettings } = settings;
-  const saleDate = new Date(sale.created_at);
+  const saleDate = parseDbDate(sale.created_at);
 
   // Use the enhanced formatting functions
   const formattedDate = formatReceiptDate(saleDate, systemSettings.dateFormat);
@@ -606,11 +607,11 @@ export const enhancedInvoiceHtml = (
   // Replace the date/time formatting in the original template
   return invoiceHtml(sale, items, settings, customerDebt)
     .replace(
-      `<span>${format(new Date(sale.created_at), "dd/MM/yyyy")}</span>`,
+      `<span>${format(parseDbDate(sale.created_at), "dd/MM/yyyy")}</span>`,
       `<span>${formattedDate}</span>`
     )
     .replace(
-      `<span>${format(new Date(sale.created_at), "HH:mm:ss")}</span>`,
+      `<span>${format(parseDbDate(sale.created_at), "HH:mm:ss")}</span>`,
       `<span>${formattedTime}</span>`
     );
 };
@@ -1006,19 +1007,19 @@ export const customerDebtStatementHtml = (
             </thead>
             <tbody>
                 ${debtHistory.map(debt => {
-    const isOverdue = !debt.is_paid && new Date(debt.due_date) < new Date();
+    const isOverdue = !debt.is_paid && parseDbDate(debt.due_date) < new Date();
     return `
                         <tr>
-                            <td class="text-xs">${format(new Date(debt.created_at), 'MMM dd, yyyy')}</td>
+                            <td class="text-xs">${format(parseDbDate(debt.created_at), 'MMM dd, yyyy')}</td>
                             <td class="text-xs text-right price-text">${systemSettings.currencySymbol}${formatAmount(debt.amount_owed)}</td>
-                            <td class="text-xs">${format(new Date(debt.due_date), 'MMM dd, yyyy')}</td>
+                            <td class="text-xs">${format(parseDbDate(debt.due_date), 'MMM dd, yyyy')}</td>
                             <td class="text-xs font-bold">
                                 ${debt.is_paid ? 'PAID' : isOverdue ? 'OVERDUE' : 'PENDING'}
                             </td>
                         </tr>
                         ${debt.payments && debt.payments.length > 0 ? debt.payments.map(payment => `
                             <tr>
-                                <td class="text-xs" style="padding-left: 8px;">Payment: ${format(new Date(payment.payment_date), 'MMM dd')}</td>
+                                <td class="text-xs" style="padding-left: 8px;">Payment: ${format(parseDbDate(payment.payment_date), 'MMM dd')}</td>
                                 <td class="text-xs text-right price-text">-${systemSettings.currencySymbol}${formatAmount(payment.amount_paid)}</td>
                                 <td class="text-xs">${payment.payment_method.toUpperCase()}</td>
                                 <td class="text-xs">PAID</td>
@@ -1726,7 +1727,7 @@ export const profitReportHtml = (
             <tbody>
                 ${dailyBreakdown.map(day => `
                 <tr>
-                    <td>${new Date(day.date).toLocaleDateString()}</td>
+                    <td>${parseDbDate(day.date).toLocaleDateString()}</td>
                     <td class="price-text">${formatCurrency(day.revenue)}</td>
                     <td class="price-text">${formatCurrency(day.cost)}</td>
                     <td class="price-text">${formatCurrency(day.netProfit)}</td>
@@ -1831,7 +1832,7 @@ export const debtorsListHtml = (
   const totalDebt = debtors.reduce((sum, debtor) => sum + debtor.amount_owed, 0);
   const paidDebtors = debtors.filter(debtor => debtor.is_paid);
   const unpaidDebtors = debtors.filter(debtor => !debtor.is_paid);
-  const overdueDebtors = unpaidDebtors.filter(debtor => new Date(debtor.due_date) < new Date());
+  const overdueDebtors = unpaidDebtors.filter(debtor => parseDbDate(debtor.due_date) < new Date());
 
   const html = `
     <!DOCTYPE html>
@@ -2043,8 +2044,8 @@ export const debtorsListHtml = (
         
         <div class="debtors-list">
           ${debtors.map(debtor => {
-    const isOverdue = !debtor.is_paid && new Date(debtor.due_date) < new Date();
-    const dueDate = formatReceiptDate(new Date(debtor.due_date), settings.systemSettings.dateFormat);
+    const isOverdue = !debtor.is_paid && parseDbDate(debtor.due_date) < new Date();
+    const dueDate = formatReceiptDate(parseDbDate(debtor.due_date), settings.systemSettings.dateFormat);
 
     return `
               <div class="debtor-item ${debtor.is_paid ? 'paid' : ''}">

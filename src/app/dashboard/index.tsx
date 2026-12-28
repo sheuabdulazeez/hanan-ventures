@@ -1,3 +1,4 @@
+import { parseDbDate } from "@/lib/date";
 import { useState, useEffect } from "react";
 import { Link } from "react-router";
 import {
@@ -410,7 +411,7 @@ export default function DashboardPage() {
                     <TableRow key={sale.id} className="hover:bg-slate-50 transition-colors">
                       <TableCell className="px-8 py-5">
                         <p className="font-black text-slate-900 text-xs uppercase">{sale.customer || "Walk-In"}</p>
-                        <p className="text-[8px] font-bold text-slate-300 uppercase">{format(new Date(sale.date), "MMM dd, HH:mm")}</p>
+                        <p className="text-[8px] font-bold text-slate-300 uppercase">{format(parseDbDate(sale.date), "MMM dd, HH:mm")}</p>
                       </TableCell>
                       <TableCell className="font-black text-slate-900 text-xs text-nowrap">
                         {`₦${sale.amount.toLocaleString()}`}
@@ -474,7 +475,7 @@ export default function DashboardPage() {
                       <TableRow key={debtor.id} className="hover:bg-red-50/30 transition-colors">
                         <TableCell className="py-4 px-6 text-[10px] font-black uppercase text-slate-900">{debtor.customer_name}</TableCell>
                         <TableCell className="py-4 text-[10px] font-black text-red-600 text-right text-nowrap">₦{debtor.amount_owed.toLocaleString()}</TableCell>
-                        <TableCell className="py-4 px-6 text-right text-[9px] font-bold text-slate-400 uppercase">{format(new Date(debtor.due_date), "MMM dd")}</TableCell>
+                        <TableCell className="py-4 px-6 text-right text-[9px] font-bold text-slate-400 uppercase">{format(parseDbDate(debtor.due_date), "MMM dd")}</TableCell>
                       </TableRow>
                     )) : (
                       <TableRow>

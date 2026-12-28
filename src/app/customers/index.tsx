@@ -1,3 +1,4 @@
+import { parseDbDate } from "@/lib/date";
 import { useEffect, useState } from 'react'
 import { getCustomers } from '@/database/customers'
 import { TCustomer } from '@/types/database'
@@ -134,7 +135,7 @@ export default function Customers() {
                             </Avatar>
                             <div>
                               <p className="font-black text-slate-900 text-sm leading-tight">{customer.name}</p>
-                              <p className="text-[10px] font-medium text-slate-400 tracking-tight">Joined {format(new Date(customer.created_at), 'MMM yyyy')}</p>
+                              <p className="text-[10px] font-medium text-slate-400 tracking-tight">Joined {format(parseDbDate(customer.created_at), 'MMM yyyy')}</p>
                             </div>
                           </div>
                         </TableCell>

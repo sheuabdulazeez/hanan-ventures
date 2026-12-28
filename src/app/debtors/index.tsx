@@ -1,5 +1,6 @@
 "use client";
 
+import { parseDbDate } from "@/lib/date";
 import { useEffect, useState } from "react";
 import { format } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
@@ -225,8 +226,8 @@ export default function DebtorsPage() {
         : b.amount_owed - a.amount_owed;
     } else {
       return sortOrder === "asc"
-        ? new Date(a.due_date).getTime() - new Date(b.due_date).getTime()
-        : new Date(b.due_date).getTime() - new Date(a.due_date).getTime();
+        ? parseDbDate(a.due_date).getTime() - parseDbDate(b.due_date).getTime()
+        : parseDbDate(b.due_date).getTime() - parseDbDate(a.due_date).getTime();
     }
   });
 
@@ -528,11 +529,11 @@ export default function DebtorsPage() {
                               </TableCell>
                               <TableCell className="py-4">
                                 <div className="font-bold text-slate-700 text-sm">
-                                  {format(new Date(debtor.due_date), "MMM dd, yyyy")}
+                                  {format(parseDbDate(debtor.due_date), "MMM dd, yyyy")}
                                 </div>
-                                <div className={`text-[10px] font-black uppercase mt-1 flex items-center ${new Date(debtor.due_date) < new Date() ? 'text-red-600' : 'text-slate-400'}`}>
+                                <div className={`text-[10px] font-black uppercase mt-1 flex items-center ${parseDbDate(debtor.due_date) < new Date() ? 'text-red-600' : 'text-slate-400'}`}>
                                   <Clock className="mr-1 h-3 w-3" />
-                                  {new Date(debtor.due_date) < new Date() ? "Overdue" : "Pending"}
+                                  {parseDbDate(debtor.due_date) < new Date() ? "Overdue" : "Pending"}
                                 </div>
                               </TableCell>
                               <TableCell className="py-4">
@@ -748,7 +749,7 @@ export default function DebtorsPage() {
                             Due Date
                           </p>
                           <p className="text-xl font-black text-slate-900">
-                            {format(new Date(selectedDebtor.due_date), "MMM dd")}
+                            {format(parseDbDate(selectedDebtor.due_date), "MMM dd")}
                           </p>
                         </CardContent>
                       </Card>
@@ -787,11 +788,11 @@ export default function DebtorsPage() {
                                 <TableRow key={sale.id} className="border-b border-slate-50 hover:bg-slate-50/50">
                                   <TableCell className="text-xs font-bold text-slate-700 px-4">
                                     <div>#{sale.sale_id.substring(0, 8)}</div>
-                                    <div className="text-[10px] text-slate-400 font-medium">{format(new Date(sale.sale_date.replace(" ", "T") + "Z"), "MMM dd, yyyy")}</div>
+                                    <div className="text-[10px] text-slate-400 font-medium">{format(parseDbDate(sale.sale_date), "MMM dd, yyyy")}</div>
                                   </TableCell>
                                   <TableCell className="text-xs font-bold text-slate-500">₦{sale.original_amount.toLocaleString()}</TableCell>
                                   <TableCell className="text-xs font-black text-red-600">₦{sale.amount_owed.toLocaleString()}</TableCell>
-                                  <TableCell className="text-xs font-bold text-slate-500 px-4 text-right">{sale.due_date ? format(new Date(sale.due_date.replace(" ", "T") + "Z"), "MMM dd") : "-"}</TableCell>
+                                  <TableCell className="text-xs font-bold text-slate-500 px-4 text-right">{sale.due_date ? format(parseDbDate(sale.due_date), "MMM dd") : "-"}</TableCell>
                                 </TableRow>
                               ))}
                             </TableBody>
@@ -821,10 +822,10 @@ export default function DebtorsPage() {
                               </TableRow>
                             </TableHeader>
                             <TableBody>
-                              {debtorPayments.sort((a, b) => new Date(b.payment_date).getTime() - new Date(a.payment_date).getTime()).map((payment) => (
+                              {debtorPayments.sort((a, b) => parseDbDate(b.payment_date).getTime() - parseDbDate(a.payment_date).getTime()).map((payment) => (
                                 <TableRow key={payment.id} className="border-b border-slate-50 hover:bg-slate-50/50">
                                   <TableCell className="text-xs font-bold text-slate-700 px-4">
-                                    {format(new Date(payment.payment_date), "MMM dd")}
+                                    {format(parseDbDate(payment.payment_date), "MMM dd")}
                                   </TableCell>
                                   <TableCell className="text-xs font-black text-emerald-600">
                                     ₦{payment.amount_paid.toFixed(2)}

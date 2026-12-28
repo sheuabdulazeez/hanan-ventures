@@ -2,7 +2,7 @@ use crate::guard;
 use serde::{Deserialize, Serialize};
 use sqlx::migrate::MigrateDatabase;
 use sqlx::sqlite::{SqliteArguments, SqliteConnectOptions, SqlitePoolOptions, SqliteRow};
-use sqlx::{sqlite::SqlitePool, Column, Row, Sqlite, Transaction};
+use sqlx::{sqlite::SqlitePool, Column, Row, Sqlite, Transaction, ValueRef};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
@@ -155,6 +155,12 @@ pub fn row_to_record(row: &SqliteRow, keep_password: bool) -> HashMap<String, se
     for (i, column) in row.columns().iter().enumerate() {
         let column_name = column.name();
         if !keep_password && column_name.eq_ignore_ascii_case("password") {
+            continue;
+        }
+
+        // NULL has to be checked first: sqlx would otherwise decode it as the integer 0.
+        if row.try_get_raw(i).map(|v| v.is_null()).unwrap_or(false) {
+            record.insert(column_name.to_string(), serde_json::Value::Null);
             continue;
         }
 
@@ -893,4 +899,22 @@ pub async fn set_backup_dir(db: tauri::State<'_, Db>, path: String) -> Result<()
     .await
     .map_err(|e| e.to_string())?;
     Ok(())
+}
+
+#[cfg(test)]
+mod row_to_record_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn null_stays_null() {
+        let pool = SqlitePool::connect("sqlite::memory:").await.unwrap();
+        let row = sqlx::query("SELECT NULL AS missing, 0 AS zero, '' AS empty")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        let record = row_to_record(&row, false);
+        assert_eq!(record["missing"], serde_json::Value::Null);
+        assert_eq!(record["zero"], serde_json::json!(0));
+        assert_eq!(record["empty"], serde_json::json!(""));
+    }
 }

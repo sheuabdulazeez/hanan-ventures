@@ -1,5 +1,6 @@
 "use client";
 
+import { parseDbDate } from "@/lib/date";
 import { useEffect, useState } from "react";
 import { format } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
@@ -562,7 +563,7 @@ export default function PurchaseOrdersPage() {
                                     <TableCell className="py-4">
                                       <div className="flex items-center gap-2">
                                         <Calendar className="w-3.5 h-3.5 text-slate-300" />
-                                        <p className="text-xs font-bold text-slate-500">{format(new Date(po.order_date), "MMM dd, yyyy")}</p>
+                                        <p className="text-xs font-bold text-slate-500">{format(parseDbDate(po.order_date), "MMM dd, yyyy")}</p>
                                       </div>
                                     </TableCell>
                                     <TableCell className="py-4">
@@ -663,7 +664,7 @@ export default function PurchaseOrdersPage() {
                   </div>
                   <div className="space-y-1">
                     <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Order Date</p>
-                    <p className="text-sm font-black text-slate-900">{format(new Date(selectedPO.order_date), "PPP")}</p>
+                    <p className="text-sm font-black text-slate-900">{format(parseDbDate(selectedPO.order_date), "PPP")}</p>
                   </div>
                   <div className="space-y-1">
                     <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Total Amounts</p>

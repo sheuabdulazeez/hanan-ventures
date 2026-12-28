@@ -1,3 +1,4 @@
+import { parseDbDate } from "@/lib/date";
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { getExpenses, deleteExpense, type Expense } from '@/database/expenses';
@@ -57,8 +58,8 @@ export default function Expenses() {
   }
 
   const filteredExpenses = expenses.filter(expense =>
-    expense.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    expense.category.toLowerCase().includes(searchTerm.toLowerCase())
+    (expense.description ?? "").toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (expense.category ?? "").toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const indexOfLastExpense = currentPage * expensesPerPage;
@@ -182,7 +183,7 @@ export default function Expenses() {
                         <TableCell className="px-6 py-4">
                           <div className="flex items-center gap-2">
                             <Calendar className="w-3.5 h-3.5 text-slate-300" />
-                            <p className="text-xs font-bold text-slate-700">{format(new Date(expense.created_at), 'MMM dd, yyyy')}</p>
+                            <p className="text-xs font-bold text-slate-700">{format(parseDbDate(expense.created_at), 'MMM dd, yyyy')}</p>
                           </div>
                         </TableCell>
                         <TableCell className="py-4">

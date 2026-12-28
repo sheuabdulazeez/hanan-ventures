@@ -141,7 +141,7 @@ export default function Stocks() {
 
   const filteredProducts = products.filter((p) =>
     p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    p.category.toLowerCase().includes(searchTerm.toLowerCase())
+    (p.category ?? "").toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const updateUnitRow = (index: number, field: keyof TProductUnit, value: any) => {

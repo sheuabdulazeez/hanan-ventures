@@ -1,3 +1,4 @@
+import { parseDbDate } from "@/lib/date";
 import { useEffect, useMemo, useState } from "react";
 import { allocateSupplierCredit, getSupplierPayablesBySupplier } from "@/database/supplier-payments";
 import { TSupplierPayable, TSupplierPayment } from "@/types/database";
@@ -179,7 +180,7 @@ export default function AllocateSupplierCreditDialog({
                       </p>
                       <p className="text-xs font-medium text-slate-500">
                         {payable.order_date
-                          ? new Date(payable.order_date).toLocaleDateString()
+                          ? parseDbDate(payable.order_date).toLocaleDateString()
                           : "No order date"}
                       </p>
                     </div>

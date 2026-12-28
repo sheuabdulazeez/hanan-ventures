@@ -41,7 +41,8 @@ const styles = StyleSheet.create({
 });
 
 export default function StockReportPDF({ products, businessName }: StockReportPDFProps) {
-  const { currencySymbol } = useAppStore((state) => state.systemSettings);
+  // Not the hook form: react-pdf's renderer can't run store subscriptions.
+  const { currencySymbol } = useAppStore.getState().systemSettings;
 
   return (
     <Document>

@@ -1,3 +1,4 @@
+import { parseDbDate } from "@/lib/date";
 import * as React from "react";
 import {
   Page,
@@ -312,13 +313,13 @@ const ReceiptPDF = ({
             <Text>
               Date:{" "}
               {sale.created_at
-                ? new Date(sale.created_at).toLocaleDateString()
+                ? parseDbDate(sale.created_at).toLocaleDateString()
                 : new Date().toLocaleDateString()}
             </Text>
             <Text>
               Time:{" "}
               {sale.created_at
-                ? new Date(sale.created_at).toLocaleTimeString()
+                ? parseDbDate(sale.created_at).toLocaleTimeString()
                 : new Date().toLocaleTimeString()}
             </Text>
             

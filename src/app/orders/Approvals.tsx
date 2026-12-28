@@ -1,3 +1,4 @@
+import { parseDbDate } from "@/lib/date";
 import { useState, useEffect } from "react";
 import { getPendingReceipts, approveReceipt, PurchaseReceipt, PurchaseReceiptItem } from "@/database/orders";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -85,7 +86,7 @@ export default function Approvals({ onUpdate }: { onUpdate?: () => void }) {
                                             PO #{receipt.po_ref.substring(0, 8)}
                                         </span>
                                         <span className="text-xs text-slate-400 font-medium">
-                                            • {new Date(receipt.received_date).toLocaleString()}
+                                            • {parseDbDate(receipt.received_date).toLocaleString()}
                                         </span>
                                     </div>
                                     <h3 className="font-bold text-slate-900 text-lg">{receipt.supplier_name}</h3>

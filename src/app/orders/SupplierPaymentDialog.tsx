@@ -1,3 +1,4 @@
+import { parseDbDate } from "@/lib/date";
 import { useEffect, useMemo, useState } from "react";
 import { Supplier } from "@/database/suppliers";
 import {
@@ -455,7 +456,7 @@ export default function SupplierPaymentDialog({
                           </p>
                           <p className="text-xs font-medium text-slate-500">
                             {payable.order_date
-                              ? new Date(payable.order_date).toLocaleDateString()
+                              ? parseDbDate(payable.order_date).toLocaleDateString()
                               : "No order date"}
                           </p>
                         </div>

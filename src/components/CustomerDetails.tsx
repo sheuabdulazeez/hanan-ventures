@@ -1,3 +1,4 @@
+import { parseDbDate } from "@/lib/date";
 import { useEffect, useState } from "react";
 import {
   Sheet,
@@ -22,6 +23,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { Card, CardHeader, CardContent, CardTitle } from "./ui/card";
 import { ScrollArea } from "./ui/scroll-area";
+import { CustomerSalesAnalysis } from "./CustomerSalesAnalysis";
 import { PrintDebtStatementButton } from "./PrintDebtStatementButton";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -170,6 +172,12 @@ export function CustomerDetails({
                 >
                   Debt History
                 </TabsTrigger>
+                <TabsTrigger
+                  value="sales"
+                  className="rounded-none border-b-2 border-transparent data-[state=active]:border-slate-900 data-[state=active]:bg-transparent data-[state=active]:shadow-none text-xs font-black uppercase tracking-widest text-slate-400 data-[state=active]:text-slate-900 px-0 h-10"
+                >
+                  Sales Analysis
+                </TabsTrigger>
               </TabsList>
             </div>
 
@@ -257,7 +265,7 @@ export function CustomerDetails({
                                 <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center">
                                   <Calendar className="w-3 w-3 mr-1.5" /> Created At
                                 </p>
-                                <p className="text-sm font-black text-slate-900">{format(new Date(customer.created_at), "MMM dd, yyyy")}</p>
+                                <p className="text-sm font-black text-slate-900">{format(parseDbDate(customer.created_at), "MMM dd, yyyy")}</p>
                               </div>
                             </div>
                           )}
@@ -331,7 +339,7 @@ export function CustomerDetails({
                                         <Calendar className="w-3 h-3 mr-1" /> Due Date
                                       </p>
                                       <p className="text-sm font-bold text-slate-700">
-                                        {format(new Date(debt.due_date), "MMM dd, yyyy")}
+                                        {format(parseDbDate(debt.due_date), "MMM dd, yyyy")}
                                       </p>
                                     </div>
                                   </div>
@@ -352,11 +360,11 @@ export function CustomerDetails({
                                           </TableHeader>
                                           <TableBody>
                                             {debt.payments
-                                              ?.sort((a: any, b: any) => new Date(b.payment_date).getTime() - new Date(a.payment_date).getTime())
+                                              ?.sort((a: any, b: any) => parseDbDate(b.payment_date).getTime() - parseDbDate(a.payment_date).getTime())
                                               .map((payment: any) => (
                                                 <TableRow key={payment.id} className="h-10 hover:bg-slate-50/50 border-slate-50">
                                                   <TableCell className="text-[10px] font-bold text-slate-600 px-3">
-                                                    {format(new Date(payment.payment_date), "MMM dd, yy")}
+                                                    {format(parseDbDate(payment.payment_date), "MMM dd, yy")}
                                                   </TableCell>
                                                   <TableCell className="text-[10px] font-black text-emerald-600">
                                                     ₦{payment.amount_paid.toFixed(2)}
@@ -385,6 +393,10 @@ export function CustomerDetails({
                         )}
                       </div>
                     </motion.div>
+                  </TabsContent>
+
+                  <TabsContent value="sales" className="mt-0">
+                    <CustomerSalesAnalysis key={customer.id} customerId={customer.id} />
                   </TabsContent>
                 </AnimatePresence>
               </div>

@@ -1,3 +1,4 @@
+import { parseDbDate } from "@/lib/date";
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -227,7 +228,7 @@ const ProductAnalysis: React.FC = () => {
                                 <p className="text-sm font-black text-slate-900">{adj.reason}</p>
                                 <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mt-1 flex items-center gap-2">
                                   <Calendar className="w-3 h-3" />
-                                  {format(new Date(adj.created_at), 'PPP')}
+                                  {format(parseDbDate(adj.created_at), 'PPP')}
                                 </p>
                               </div>
                             </div>
@@ -272,7 +273,7 @@ const ProductAnalysis: React.FC = () => {
                                 <Badge className="bg-indigo-50 text-indigo-600 border-none text-[8px] font-black uppercase tracking-widest mb-2">{hist.change_reason}</Badge>
                                 <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest flex items-center gap-2">
                                   <Calendar className="w-3 h-3" />
-                                  {format(new Date(hist.created_at), 'PPP')}
+                                  {format(parseDbDate(hist.created_at), 'PPP')}
                                 </p>
                               </div>
                               <div className="text-right">
@@ -284,17 +285,17 @@ const ProductAnalysis: React.FC = () => {
                               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100">
                                 <p className="text-[8px] font-black uppercase tracking-[0.2em] text-slate-400 mb-4">Acquisition Shift</p>
                                 <div className="flex items-center gap-4">
-                                  <span className="text-xs font-bold text-slate-400 line-through">₦{hist.old_cost_price.toLocaleString()}</span>
+                                  <span className="text-xs font-bold text-slate-400 line-through">₦{(hist.old_cost_price ?? 0).toLocaleString()}</span>
                                   <ArrowRight className="w-3 h-3 text-slate-300" />
-                                  <span className="text-sm font-black text-slate-900">₦{hist.new_cost_price.toLocaleString()}</span>
+                                  <span className="text-sm font-black text-slate-900">₦{(hist.new_cost_price ?? 0).toLocaleString()}</span>
                                 </div>
                               </div>
                               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100">
                                 <p className="text-[8px] font-black uppercase tracking-[0.2em] text-slate-400 mb-4">Commercial Shift</p>
                                 <div className="flex items-center gap-4">
-                                  <span className="text-xs font-bold text-slate-400 line-through">₦{hist.old_selling_price.toLocaleString()}</span>
+                                  <span className="text-xs font-bold text-slate-400 line-through">₦{(hist.old_selling_price ?? 0).toLocaleString()}</span>
                                   <ArrowRight className="w-3 h-3 text-slate-300" />
-                                  <span className="text-sm font-black text-slate-900">₦{hist.new_selling_price.toLocaleString()}</span>
+                                  <span className="text-sm font-black text-slate-900">₦{(hist.new_selling_price ?? 0).toLocaleString()}</span>
                                 </div>
                               </div>
                             </div>

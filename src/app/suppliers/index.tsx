@@ -1,3 +1,4 @@
+import { parseDbDate } from "@/lib/date";
 import { useEffect, useState } from 'react';
 import { FaTrash, FaPlus } from 'react-icons/fa';
 import { Link } from 'react-router';
@@ -176,7 +177,7 @@ export default function Suppliers() {
                               <p className="font-black text-slate-900 text-sm leading-tight">{supplier.supplier_name}</p>
                               <p className="text-[10px] font-medium text-slate-400 tracking-tight flex items-center mt-1">
                                 <Calendar className="w-3 h-3 mr-1" />
-                                Since {format(new Date(supplier.created_at), 'MMM yyyy')}
+                                Since {format(parseDbDate(supplier.created_at), 'MMM yyyy')}
                               </p>
                             </div>
                           </div>
