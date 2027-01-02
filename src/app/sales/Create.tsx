@@ -638,7 +638,7 @@ export default function CreateSales() {
 
         {/* Products Grid */}
         <ScrollArea className="flex-1 p-6">
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
             {filteredProducts.map((product) => {
               const primaryUnit = getPrimaryUnit(product);
               const stock = primaryUnit ? getAvailableStock(product, primaryUnit.unit_id) : product.quantity_on_hand;
@@ -659,12 +659,16 @@ export default function CreateSales() {
                     </Badge>
                   </div>
 
-                  <h3 className="font-bold text-slate-800 text-sm leading-snug line-clamp-2 h-10 mb-2">
+                  {/* Full name, wrapped: cutting it off hides which variant (size, flavour) it is */}
+                  <h3
+                    className="font-bold text-slate-800 text-[13px] leading-tight break-words mb-2"
+                    title={product.name}
+                  >
                     {product.name}
                   </h3>
 
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-base font-black text-blue-600">
+                  <div className="flex flex-wrap items-baseline gap-x-1">
+                    <span className="text-[15px] font-black text-blue-600">
                       {formatCurrency(primaryUnit?.selling_price || product.selling_price)}
                     </span>
                     {primaryUnit && (
