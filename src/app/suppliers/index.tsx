@@ -1,34 +1,33 @@
 import { parseDbDate } from "@/lib/date";
-import { useEffect, useState } from 'react';
-import { FaTrash, FaPlus } from 'react-icons/fa';
+import { useEffect,useState } from 'react';
 import { Link } from 'react-router';
-import { getSuppliers, deleteSupplier, deleteSupplierWithOrders, getSupplierPurchaseOrderCount, type Supplier } from '@/database/suppliers';
+import { getSuppliers,deleteSupplier,getSupplierHistory,type Supplier } from '@/database/suppliers';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger
+AlertDialog,
+AlertDialogAction,
+AlertDialogCancel,
+AlertDialogContent,
+AlertDialogDescription,
+AlertDialogFooter,
+AlertDialogHeader,
+AlertDialogTitle,
+AlertDialogTrigger
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow
+Table,
+TableBody,
+TableCell,
+TableHead,
+TableHeader,
+TableRow
 } from "@/components/ui/table";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Search, Plus, Trash2, Package, User, Mail, Phone, MapPin, Calendar } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Card,CardContent,CardHeader } from "@/components/ui/card";
+import { Search,Plus,Trash2,Package,User,Mail,Phone,MapPin,Calendar } from 'lucide-react';
+import { motion,AnimatePresence } from 'framer-motion';
 
 export default function Suppliers() {
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
@@ -36,7 +35,7 @@ export default function Suppliers() {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [isLoading, setIsLoading] = useState(true);
   const [deleteTarget, setDeleteTarget] = useState<Supplier | null>(null);
-  const [deletePoCount, setDeletePoCount] = useState<number | null>(null);
+  const [history, setHistory] = useState<{ orders: number; payments: number } | null>(null);
   const [isCheckingDelete, setIsCheckingDelete] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const { toast } = useToast();
@@ -63,18 +62,16 @@ export default function Suppliers() {
 
   const openDeleteDialog = async (supplier: Supplier) => {
     setDeleteTarget(supplier);
-    setDeletePoCount(null);
+    setHistory(null);
     setIsCheckingDelete(true);
     try {
-      const count = await getSupplierPurchaseOrderCount(supplier.id);
-      setDeletePoCount(count);
+      setHistory(await getSupplierHistory(supplier.id));
     } catch (error) {
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Failed to check linked purchase orders"
+        description: "Failed to check the supplier's records"
       });
-      setDeletePoCount(0);
     } finally {
       setIsCheckingDelete(false);
     }
@@ -82,7 +79,7 @@ export default function Suppliers() {
 
   const closeDeleteDialog = () => {
     setDeleteTarget(null);
-    setDeletePoCount(null);
+    setHistory(null);
     setIsCheckingDelete(false);
     setIsDeleting(false);
   };
@@ -223,20 +220,20 @@ export default function Suppliers() {
                                 <AlertDialogHeader>
                                   <AlertDialogTitle className="text-slate-900 font-black uppercase tracking-widest text-sm">Delete Supplier</AlertDialogTitle>
                                   <AlertDialogDescription className="text-slate-500 text-xs font-medium">
-                                    Are you sure you want to delete <span className="text-slate-900 font-bold">{supplier.supplier_name}</span>? This action is permanent and cannot be undone.
+                                    Delete <span className="text-slate-900 font-bold">{supplier.supplier_name}</span>? This cannot be undone.
                                   </AlertDialogDescription>
                                   {isCheckingDelete && (
-                                    <p className="text-xs font-bold uppercase tracking-widest text-slate-400 mt-2">Checking linked purchase orders...</p>
+                                    <p className="text-xs font-bold uppercase tracking-widest text-slate-400 mt-2">Checking records...</p>
                                   )}
-                                  {!isCheckingDelete && (deletePoCount || 0) > 0 && (
+                                  {history && history.orders + history.payments > 0 && (
                                     <div className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-[11px] font-bold text-red-700">
-                                      This supplier has {deletePoCount} purchase order{deletePoCount === 1 ? "" : "s"}. Deleting will also remove all related purchase orders and receipts.
+                                      This supplier can't be deleted: they have {history.orders} purchase order(s) and {history.payments} payment(s) on record.
                                     </div>
                                   )}
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
                                   <AlertDialogCancel className="text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-slate-600 border-none bg-transparent">Cancel</AlertDialogCancel>
-                                  {(!isCheckingDelete && (deletePoCount || 0) === 0) && (
+                                  {history && history.orders + history.payments === 0 && (
                                     <AlertDialogAction
                                       onClick={async () => {
                                         try {
@@ -252,7 +249,7 @@ export default function Suppliers() {
                                           toast({
                                             variant: "destructive",
                                             title: "Error",
-                                            description: "Failed to delete supplier"
+                                            description: error instanceof Error ? error.message : String(error)
                                           });
                                           setIsDeleting(false);
                                         }
@@ -261,33 +258,6 @@ export default function Suppliers() {
                                       disabled={isDeleting}
                                     >
                                       Confirm Delete
-                                    </AlertDialogAction>
-                                  )}
-                                  {(!isCheckingDelete && (deletePoCount || 0) > 0) && (
-                                    <AlertDialogAction
-                                      onClick={async () => {
-                                        try {
-                                          setIsDeleting(true);
-                                          await deleteSupplierWithOrders(supplier.id);
-                                          await loadSuppliers();
-                                          toast({
-                                            title: "Deleted",
-                                            description: "Supplier and related purchase orders deleted"
-                                          });
-                                          closeDeleteDialog();
-                                        } catch (error) {
-                                          toast({
-                                            variant: "destructive",
-                                            title: "Error",
-                                            description: "Failed to delete supplier and orders"
-                                          });
-                                          setIsDeleting(false);
-                                        }
-                                      }}
-                                      className="bg-red-700 hover:bg-red-800 text-white text-[10px] font-black uppercase tracking-widest h-10"
-                                      disabled={isDeleting}
-                                    >
-                                      Delete Supplier & Orders
                                     </AlertDialogAction>
                                   )}
                                 </AlertDialogFooter>

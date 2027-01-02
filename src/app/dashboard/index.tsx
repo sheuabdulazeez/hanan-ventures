@@ -1,42 +1,35 @@
 import { parseDbDate } from "@/lib/date";
-import { useState, useEffect } from "react";
+import { useState,useEffect } from "react";
 import { Link } from "react-router";
 import {
-  BarChart4,
-  Users,
-  Package,
-  ArrowUpRight,
-  DollarSign,
-  TrendingUp,
-  ShoppingCart,
-  ChevronRight,
-  Plus,
-  AlertCircle,
-  Activity,
-  Database,
+Users,DollarSign,ShoppingCart,
+ChevronRight,
+Plus,
+AlertCircle,
+Activity
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card,CardContent,CardHeader,CardTitle,CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Table,TableBody,TableCell,TableHead,TableHeader,TableRow } from "@/components/ui/table";
+import { Tabs,TabsContent,TabsList,TabsTrigger } from "@/components/ui/tabs";
 import { useAppStore } from "@/lib/store";
 import { motion } from "framer-motion";
 import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  AreaChart,
-  Area,
-  PieChart,
-  Pie,
-  Cell,
-  Legend
+BarChart,
+Bar,
+XAxis,
+YAxis,
+CartesianGrid,
+Tooltip,
+ResponsiveContainer,
+AreaChart,
+Area,
+PieChart,
+Pie,
+Cell,
+
 } from 'recharts';
-import { getDashboardMetrics, getDailySales, getMonthlySalesByCashier, getAllTimeSalesByCashier, getTopCustomers, getRecentSales, getTodaySales } from "@/database/dashboard";
+import { getDashboardMetrics,getDailySales,getMonthlySalesByCashier,getAllTimeSalesByCashier,getTopCustomers,getRecentSales,getTodaySales } from "@/database/dashboard";
 import { getDebtors } from "@/database/debtors";
 import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
@@ -54,8 +47,6 @@ const CellAny = Cell as any;
 const CartesianGridAny = CartesianGrid as any;
 const TooltipAny = Tooltip as any;
 const ResponsiveContainerAny = ResponsiveContainer as any;
-const LegendAny = Legend as any;
-
 export default function DashboardPage() {
   const { auth: { user } } = useAppStore();
   const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
@@ -159,7 +150,7 @@ export default function DashboardPage() {
                 </div>
                 <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2">Total Revenue</p>
                 <h2 className="text-3xl font-black text-slate-900 tracking-tighter">
-                  ₦{(metrics?.totalSales || 0).toLocaleString()}
+                  ₦{(metrics?.totalSales || 0)?.toLocaleString() || "0"}
                 </h2>
               </CardContent>
             </Card>
@@ -174,7 +165,7 @@ export default function DashboardPage() {
                 </div>
                 <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2">Today&apos;s Sales</p>
                 <h2 className="text-3xl font-black text-slate-900 tracking-tighter">
-                  ₦{(todaySales?.amount || 0).toLocaleString()}
+                  ₦{(todaySales?.amount || 0)?.toLocaleString() || "0"}
                 </h2>
                 <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mt-2">
                   {todaySales?.count || 0} sale{(todaySales?.count || 0) === 1 ? "" : "s"}
@@ -221,7 +212,7 @@ export default function DashboardPage() {
               </div>
               <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2">Outstanding Debts</p>
               <h2 className="text-3xl font-black text-slate-900 tracking-tighter">
-                {`₦${(metrics?.totalDebt || 0).toLocaleString()}`}
+                {`₦${(metrics?.totalDebt || 0)?.toLocaleString() || "0"}`}
               </h2>
             </CardContent>
           </Card>
@@ -320,7 +311,7 @@ export default function DashboardPage() {
                               paddingAngle={8}
                               dataKey="amount"
                             >
-                              {cashierSales.map((entry: any, index: number) => (
+                              {cashierSales.map((_entry: any, index: number) => (
                                 <CellAny key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                               ))}
                             </PieAny>
@@ -334,7 +325,7 @@ export default function DashboardPage() {
                             {cashierSales.slice(0, 3).map((cashier, idx) => (
                               <TableRow key={idx} className="border-none hover:bg-transparent">
                                 <TableCell className="p-1 text-[9px] font-black uppercase text-slate-900">{cashier.name}</TableCell>
-                                <TableCell className="p-1 text-right text-[9px] font-black text-slate-400">₦{cashier.amount.toLocaleString()}</TableCell>
+                                <TableCell className="p-1 text-right text-[9px] font-black text-slate-400">₦{(cashier.amount?.toLocaleString() || "0")}</TableCell>
                               </TableRow>
                             ))}
                           </TableBody>
@@ -353,7 +344,7 @@ export default function DashboardPage() {
                               paddingAngle={8}
                               dataKey="amount"
                             >
-                              {allTimeCashierSales.map((entry: any, index: number) => (
+                              {allTimeCashierSales.map((_entry: any, index: number) => (
                                 <CellAny key={`cell-at-${index}`} fill={COLORS[index % COLORS.length]} />
                               ))}
                             </PieAny>
@@ -367,7 +358,7 @@ export default function DashboardPage() {
                             {allTimeCashierSales.slice(0, 3).map((cashier, idx) => (
                               <TableRow key={idx} className="border-none hover:bg-transparent">
                                 <TableCell className="p-1 text-[9px] font-black uppercase text-slate-900">{cashier.name}</TableCell>
-                                <TableCell className="p-1 text-right text-[9px] font-black text-slate-400">₦{cashier.amount.toLocaleString()}</TableCell>
+                                <TableCell className="p-1 text-right text-[9px] font-black text-slate-400">₦{(cashier.amount?.toLocaleString() || "0")}</TableCell>
                               </TableRow>
                             ))}
                           </TableBody>
@@ -414,7 +405,7 @@ export default function DashboardPage() {
                         <p className="text-[8px] font-bold text-slate-300 uppercase">{format(parseDbDate(sale.date), "MMM dd, HH:mm")}</p>
                       </TableCell>
                       <TableCell className="font-black text-slate-900 text-xs text-nowrap">
-                        {`₦${sale.amount.toLocaleString()}`}
+                        {`₦${sale.amount?.toLocaleString() || "0"}`}
                       </TableCell>
                       <TableCell className="font-bold text-slate-400 text-[10px] uppercase">{sale.cashier}</TableCell>
                       <TableCell className="px-8 text-right">
@@ -449,7 +440,7 @@ export default function DashboardPage() {
                             <p className="text-[9px] font-bold text-slate-400 uppercase">{customer.total_orders} Sales</p>
                           </div>
                         </div>
-                        <p className="text-sm font-black text-slate-900 text-nowrap">₦{customer.total_purchases.toLocaleString()}</p>
+                        <p className="text-sm font-black text-slate-900 text-nowrap">₦{(customer.total_purchases?.toLocaleString() || "0")}</p>
                       </div>
                     ))}
                   </div>
@@ -474,7 +465,7 @@ export default function DashboardPage() {
                     {debtors.length ? debtors.map((debtor) => (
                       <TableRow key={debtor.id} className="hover:bg-red-50/30 transition-colors">
                         <TableCell className="py-4 px-6 text-[10px] font-black uppercase text-slate-900">{debtor.customer_name}</TableCell>
-                        <TableCell className="py-4 text-[10px] font-black text-red-600 text-right text-nowrap">₦{debtor.amount_owed.toLocaleString()}</TableCell>
+                        <TableCell className="py-4 text-[10px] font-black text-red-600 text-right text-nowrap">₦{(debtor.amount_owed?.toLocaleString() || "0")}</TableCell>
                         <TableCell className="py-4 px-6 text-right text-[9px] font-bold text-slate-400 uppercase">{format(parseDbDate(debtor.due_date), "MMM dd")}</TableCell>
                       </TableRow>
                     )) : (

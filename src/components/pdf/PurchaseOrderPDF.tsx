@@ -1,6 +1,5 @@
 import { parseDbDate } from "@/lib/date";
-import * as React from "react";
-import { Document, Page, StyleSheet, Text, View, Image } from "@react-pdf/renderer";
+import { Document,Page,StyleSheet,Text,View,Image } from "@react-pdf/renderer";
 import { format } from "date-fns";
 import { PurchaseOrder } from "@/database/orders";
 

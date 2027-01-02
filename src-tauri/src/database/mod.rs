@@ -468,6 +468,65 @@ impl DatabaseConnection {
         })
     }
 
+    /// Runs a cashier's sale-line insert and refuses lines priced at zero or below
+    /// cost. Cost and unit size are read from the product, not taken from the caller.
+    /// A refusal rolls the whole transaction back.
+    pub async fn insert_sale_lines_checked(
+        &self,
+        transaction_id: String,
+        query: String,
+        params: Vec<serde_json::Value>,
+    ) -> Result<QueryResult, String> {
+        let before: i64 = self
+            .scalar_in(&transaction_id, "SELECT COALESCE(MAX(rowid), 0) FROM sale_items")
+            .await?;
+        let result = self
+            .execute_query(transaction_id.clone(), query, params)
+            .await?;
+        let refused: Option<String> = {
+            let entry = self.entry(&transaction_id).await?;
+            let mut entry = entry.lock().await;
+            let tx = entry
+                .tx
+                .as_mut()
+                .ok_or_else(|| "Transaction already finished".to_string())?;
+            sqlx::query_scalar(
+                "SELECT p.name FROM sale_items si
+                 JOIN products p ON p.id = si.product_id
+                 LEFT JOIN product_units pu ON pu.product_id = p.id AND pu.unit_id = si.unit_used
+                 WHERE si.rowid > ?
+                   AND (si.unit_price <= 0
+                        OR MIN(si.total_price, si.unit_price * si.quantity) + 0.005
+                           < si.quantity * COALESCE(pu.conversion_to_base, 1) * COALESCE(p.cost_price, 0))
+                 LIMIT 1",
+            )
+            .bind(before)
+            .fetch_optional(&mut **tx)
+            .await
+            .map_err(|e| e.to_string())?
+        };
+        if let Some(name) = refused {
+            self.rollback_transaction(transaction_id).await?;
+            return Err(format!(
+                "{name} is priced below the minimum. Ask a manager to complete this sale."
+            ));
+        }
+        Ok(result)
+    }
+
+    async fn scalar_in(&self, transaction_id: &str, sql: &str) -> Result<i64, String> {
+        let entry = self.entry(transaction_id).await?;
+        let mut entry = entry.lock().await;
+        let tx = entry
+            .tx
+            .as_mut()
+            .ok_or_else(|| "Transaction already finished".to_string())?;
+        sqlx::query_scalar(sql)
+            .fetch_one(&mut **tx)
+            .await
+            .map_err(|e| e.to_string())
+    }
+
     pub async fn find_one(
         &self,
         transaction_id: Option<String>,
@@ -610,11 +669,16 @@ pub async fn execute_query(
     query: String,
     params: Vec<serde_json::Value>,
 ) -> Result<QueryResult, String> {
-    guard::authorize_write(db.session().as_ref().map(|s| s.role.as_str()), &query)?;
-    db.conn()
-        .await?
-        .execute_query(transaction_id, query, params)
-        .await
+    let session = db.session();
+    guard::authorize_write(session.as_ref().map(|s| s.role.as_str()), &query)?;
+    let conn = db.conn().await?;
+    let cashier = !session.is_some_and(|s| guard::is_admin_role(&s.role));
+    if cashier && guard::adds_sale_lines(&query) {
+        return conn
+            .insert_sale_lines_checked(transaction_id, query, params)
+            .await;
+    }
+    conn.execute_query(transaction_id, query, params).await
 }
 
 #[tauri::command]
@@ -710,6 +774,44 @@ mod tests {
             );
             // foreign keys are enforced on the working pool
             assert_eq!(scalar(&conn, "PRAGMA foreign_keys").await, 1);
+        });
+    }
+
+    #[test]
+    fn cashier_cannot_sell_below_cost() {
+        block_on(async {
+            let dir = temp_dir("floor");
+            let conn = DatabaseConnection::open(dir.join("app.db"), dir.join("backups"))
+                .await
+                .expect("open");
+            for sql in [
+                "INSERT INTO products (id, name, cost_price, selling_price, quantity_on_hand) VALUES ('p', 'Oil', 100, 150, 50)",
+                "INSERT INTO common_units (id, name, abbrev) VALUES ('ctn', 'test carton', 'tctn')",
+                "INSERT INTO product_units (id, product_id, unit_id, conversion_to_base, selling_price) VALUES ('pu', 'p', 'ctn', 12, 1500)",
+                "INSERT INTO sales (id, employee_id, total_amount) SELECT 's', id, 0 FROM users LIMIT 1",
+            ] {
+                sqlx::query(sql).execute(&*conn.pool).await.unwrap();
+            }
+            let line = |unit: &str, quantity: i64, price: i64| {
+                format!(
+                    "INSERT INTO sale_items (sale_id, product_id, quantity, unit_price, total_price, unit_used) \
+                     VALUES ('s', 'p', {quantity}, {price}, {quantity} * {price}, {unit})"
+                )
+            };
+
+            // At cost is fine, for pieces and for cartons of 12.
+            for ok in [line("NULL", 2, 100), line("'ctn'", 1, 1200)] {
+                let tx = conn.begin_transaction().await.unwrap();
+                conn.insert_sale_lines_checked(tx.clone(), ok, vec![]).await.unwrap();
+                conn.commit_transaction(tx).await.unwrap();
+            }
+            for bad in [line("NULL", 2, 99), line("NULL", 1, 0), line("'ctn'", 1, 1199)] {
+                let tx = conn.begin_transaction().await.unwrap();
+                let err = conn.insert_sale_lines_checked(tx.clone(), bad, vec![]).await.unwrap_err();
+                assert!(err.starts_with("Oil is priced below"), "{err}");
+                conn.commit_transaction(tx).await.unwrap();
+            }
+            assert_eq!(scalar(&conn, "SELECT COUNT(*) FROM sale_items").await, 2);
         });
     }
 

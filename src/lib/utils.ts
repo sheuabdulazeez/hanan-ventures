@@ -1,6 +1,6 @@
 import { parseDbDate } from "@/lib/date";
-import { TSale, TSaleItem } from "@/types/database";
-import { clsx, type ClassValue } from "clsx";
+import { TSale,TSaleItem } from "@/types/database";
+import { clsx,type ClassValue } from "clsx";
 import { format } from "date-fns";
 import { twMerge } from "tailwind-merge";
 
@@ -62,7 +62,7 @@ export const invoiceHtml = (
 ) => {
   const { businessInfo, receiptSettings, systemSettings } = settings;
   const paperSize = receiptSettings.paperSize || '80mm';
-  const amountPaid = sale.payments.reduce(
+  const amountPaid = (sale.payments ?? []).reduce(
     (acc, payment) => acc + payment.amount,
     0
   );
@@ -468,10 +468,10 @@ export const invoiceHtml = (
                 <span class="price-text">${systemSettings.currencySymbol}${amountPaid.toLocaleString()}</span>
             </div>
             
-            ${sale.payments.length > 0 ? `
+            ${(sale.payments ?? []).length > 0 ? `
                 <div class="total-row">
                     <span class="font-bold">Payment Method:</span>
-                    <span class="font-bold" style="text-transform: capitalize;">${sale.payments.map(p => p.payment_method).join(', ')}</span>
+                    <span class="font-bold" style="text-transform: capitalize;">${(sale.payments ?? []).map(p => p.payment_method).join(', ')}</span>
                 </div>
             ` : ''}
             
@@ -597,7 +597,7 @@ export const enhancedInvoiceHtml = (
     totalBalance: number;
   }
 ) => {
-  const { businessInfo, receiptSettings, systemSettings } = settings;
+  const { systemSettings } = settings;
   const saleDate = parseDbDate(sale.created_at);
 
   // Use the enhanced formatting functions
@@ -1017,7 +1017,7 @@ export const customerDebtStatementHtml = (
                                 ${debt.is_paid ? 'PAID' : isOverdue ? 'OVERDUE' : 'PENDING'}
                             </td>
                         </tr>
-                        ${debt.payments && debt.payments.length > 0 ? debt.payments.map(payment => `
+                        ${debt.payments && debt.payments.length > 0 ? debt.payments.map((payment: any) => `
                             <tr>
                                 <td class="text-xs" style="padding-left: 8px;">Payment: ${format(parseDbDate(payment.payment_date), 'MMM dd')}</td>
                                 <td class="text-xs text-right price-text">-${systemSettings.currencySymbol}${formatAmount(payment.amount_paid)}</td>
@@ -1453,7 +1453,7 @@ export const profitReportHtml = (
     };
   },
 ) => {
-  const { businessInfo, receiptSettings, systemSettings } = settings;
+  const { businessInfo, receiptSettings } = settings;
    const paperSize = receiptSettings.paperSize || '80mm';
 
   const formatCurrency = (amount: number) => {

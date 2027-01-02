@@ -10,9 +10,10 @@ import StockReportPDF from "@/components/pdf/StockReportPDF";
 
 interface PrintStockReportButtonProps {
   products: TProduct[];
+  showCost: boolean;
 }
 
-export function PrintStockReportButton({ products }: PrintStockReportButtonProps) {
+export function PrintStockReportButton({ products, showCost }: PrintStockReportButtonProps) {
   const { businessInfo, receiptSettings } = useAppStore();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -36,7 +37,9 @@ export function PrintStockReportButton({ products }: PrintStockReportButtonProps
       const doc = (
         <StockReportPDF
           products={products}
+          showCost={showCost}
           businessName={businessInfo.name}
+          paperWidth={receiptSettings.paperSize === "58mm" ? 58 : 80}
         />
       );
 

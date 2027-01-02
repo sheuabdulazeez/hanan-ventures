@@ -1,14 +1,13 @@
 import { parseDbDate } from "@/lib/date";
-import * as React from "react";
 import {
-  Page,
-  Text,
-  View,
-  Document,
-  StyleSheet,
-  Image,
+Page,
+Text,
+View,
+Document,
+StyleSheet,
+Image,
 } from "@react-pdf/renderer";
-import { TSale, TSaleItem } from "@/types/database";
+import { TSale,TSaleItem } from "@/types/database";
 
 // Translation of your CSS to React PDF Styles
 const styles = StyleSheet.create({
@@ -144,8 +143,10 @@ interface ReceiptPDFProps {
   sale: Omit<TSale, "updated_at" | "sale_date" | "customer_id">;
   items: Pick<
     TSaleItem,
-    "product_name" | "quantity" | "unit_price" | "total_price" | "unit_abbrev"
+    "product_name" | "quantity" | "unit_price" | "total_price" | "unit_abbrev" | "returned_quantity"
   >[];
+  /** Present when goods have come back since the sale. */
+  returns?: { amount: number; refunded: number; stillOwed: number };
   settings: {
     businessInfo: {
       name: string;
@@ -240,6 +241,7 @@ const ReceiptPDF = ({
   items = MOCK_ITEMS,
   settings = MOCK_SETTINGS,
   customerDebt,
+  returns,
 }: Partial<ReceiptPDFProps>) => {
   const { businessInfo, receiptSettings, systemSettings } = settings;
 
@@ -247,9 +249,10 @@ const ReceiptPDF = ({
   const amountPaid =
     sale.payments?.reduce((acc, payment) => acc + payment.amount, 0) || 0;
   const shortInvoiceId = sale.id?.slice(-8).toUpperCase() || "XXXX";
-  const totalAfterDiscount = (sale.total_amount || 0) - (sale.discount || 0);
-  const change = Math.max(0, amountPaid - totalAfterDiscount);
-  const outstanding = Math.max(0, totalAfterDiscount - amountPaid);
+  const saleTotal = (sale.total_amount || 0) - (sale.discount || 0);
+  const totalAfterDiscount = saleTotal - (returns?.amount || 0);
+  const change = returns ? 0 : Math.max(0, amountPaid - totalAfterDiscount);
+  const outstanding = returns ? returns.stillOwed : Math.max(0, totalAfterDiscount - amountPaid);
 
   const width = receiptSettings?.paperSize === "58mm" ? 164 : 227;
 
@@ -269,7 +272,12 @@ const ReceiptPDF = ({
   });
   const itemsHeight = itemHeights.reduce((sum, h) => sum + h, 0);
 
-  const finalHeight = baseHeight + itemsHeight;
+  // Each returned line adds a note under its item, plus the totals rows.
+  const returnsHeight = returns
+    ? 45 + (items || []).filter((item) => Number(item.returned_quantity) > 0).length * 10
+    : 0;
+
+  const finalHeight = baseHeight + itemsHeight + returnsHeight;
 
   return (
     <Document>
@@ -341,7 +349,10 @@ const ReceiptPDF = ({
                 {item.quantity}
                 {item.unit_abbrev ? `${item.unit_abbrev}` : ""}
               </Text>
-              <Text style={styles.itemCol}>{item.product_name}</Text>
+              <Text style={styles.itemCol}>
+                {item.product_name}
+                {Number(item.returned_quantity) > 0 ? `\n(returned ${item.returned_quantity})` : ""}
+              </Text>
               <Text style={styles.priceCol}>{item.unit_price.toLocaleString()}</Text>
               <Text style={styles.totalCol}>
                 {item.total_price.toLocaleString()}
@@ -352,6 +363,18 @@ const ReceiptPDF = ({
 
         {/* Totals Section */}
         <View style={styles.totalsSection}>
+          {returns && (
+            <View style={{ fontSize: 9 }}>
+              <View style={styles.flexRow}>
+                <Text>Sale total:</Text>
+                <Text>{systemSettings?.currencySymbol}{saleTotal.toLocaleString()}</Text>
+              </View>
+              <View style={styles.flexRow}>
+                <Text>Returned:</Text>
+                <Text>-{systemSettings?.currencySymbol}{returns.amount.toLocaleString()}</Text>
+              </View>
+            </View>
+          )}
           <View style={styles.finalTotal}>
             <Text style={styles.extraBold}>TOTAL:</Text>
             <Text style={styles.extraBold}>
@@ -369,6 +392,16 @@ const ReceiptPDF = ({
             {amountPaid.toLocaleString()}
           </Text>
         </View>
+
+        {returns && returns.refunded > 0 && (
+          <View style={[styles.flexRow, { fontSize: 10 }]}>
+            <Text style={styles.bold}>Refunded:</Text>
+            <Text>
+              {systemSettings?.currencySymbol}
+              {returns.refunded.toLocaleString()}
+            </Text>
+          </View>
+        )}
 
         {change > 0 && (
           <View style={[styles.flexRow, styles.outstanding, { fontSize: 10 }]}>

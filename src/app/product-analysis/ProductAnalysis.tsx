@@ -1,28 +1,27 @@
 import { parseDbDate } from "@/lib/date";
-import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { useState,useEffect } from 'react';
+import { useParams,useNavigate } from 'react-router';
+import { Card,CardContent,CardHeader,CardTitle,CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
-  ArrowLeft,
-  TrendingUp,
-  TrendingDown,
-  DollarSign,
-  Package,
-  Calendar,
-  LineChart,
-  Box,
-  Target,
-  BarChart3,
-  History,
-  ArrowRight
+ArrowLeft,
+TrendingUp,
+TrendingDown,
+DollarSign,
+Package,
+Calendar,
+LineChart,
+Box,
+Target,
+BarChart3,
+History,
+ArrowRight
 } from 'lucide-react';
-import { getProductById, getProductPriceHistory, getProductAnalytics, getProductInventoryHistory } from '@/database/products';
-import { ProductAnalytics, TProduct, TProductPriceHistory, TInventoryAdjustment, InventoryAdjustmentType } from '@/types/database';
-import { formatAmount } from '@/lib/utils';
-import { motion, AnimatePresence } from 'framer-motion';
+import { getProductById,getProductPriceHistory,getProductAnalytics,getProductInventoryHistory } from '@/database/products';
+import { ProductAnalytics,TProduct,TProductPriceHistory,TInventoryAdjustment,InventoryAdjustmentType } from '@/types/database';
+import { motion } from 'framer-motion';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs,TabsContent,TabsList,TabsTrigger } from "@/components/ui/tabs";
 import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 

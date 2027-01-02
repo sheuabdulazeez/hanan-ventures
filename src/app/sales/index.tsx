@@ -1,51 +1,47 @@
 import { parseDbDate } from "@/lib/date";
-import { useState, useEffect } from "react";
-import { format, startOfWeek, endOfWeek, subDays } from "date-fns";
+import { useState,useEffect } from "react";
+import { format,startOfWeek,endOfWeek,subDays } from "date-fns";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
+Table,
+TableBody,
+TableCell,
+TableHead,
+TableHeader,
+TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
+Sheet,
+SheetContent,
+SheetHeader,
+SheetTitle,
 } from "@/components/ui/sheet";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
+Card,
+CardContent,CardHeader
 } from "@/components/ui/card";
-import { Search, ArrowUpDown, Receipt, User, Calendar, Undo2, ChevronRight, FileText, Filter, FileDown } from "lucide-react";
-import { getSales, getSaleItems, getSaleById, getSaleRefunds } from "@/database/sales";
+import { Search,ArrowUpDown,Receipt,User,Calendar,Undo2,ChevronRight,FileText,Filter,FileDown } from "lucide-react";
+import { getSales,getSaleItems,getSaleById,getSaleRefunds } from "@/database/sales";
 import { round2 } from "@/database";
 import SaleReturnDialog from "@/components/SaleReturnDialog";
-import { TSale, TSaleItem } from "@/types/database";
+import { TSale,TSaleItem } from "@/types/database";
 import PrintInvoiceButton from "@/components/PrintInvoiceButton";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useAppStore } from "@/lib/store";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion,AnimatePresence } from "framer-motion";
 import { Badge } from "@/components/ui/badge";
 import * as XLSX from "xlsx";
 import { pdf } from "@react-pdf/renderer";
 import SalesReportPDF from "@/components/pdf/SalesReportPDF";
 import { invoke } from "@tauri-apps/api/core";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
+Dialog,
+DialogContent,
+DialogDescription,
+DialogHeader,
+DialogTitle,
 } from "@/components/ui/dialog";
 
 type TRefunds = Awaited<ReturnType<typeof getSaleRefunds>>;
@@ -418,11 +414,19 @@ export default function SalesPage() {
                           </TableCell>
                         )}
                         <TableCell className="py-4 font-black text-slate-900 text-sm">
-                          ₦{sale.total_amount.toLocaleString()}
+                          ₦{(sale.total_amount - Number(sale.returned_amount || 0)).toLocaleString()}
+                          {Number(sale.returned_amount || 0) > 0 && (
+                            <div className="flex items-center gap-1.5 mt-1">
+                              <span className="text-[10px] font-bold text-slate-400 line-through">₦{sale.total_amount.toLocaleString()}</span>
+                              <Badge className={`border-none text-[8px] font-black uppercase px-1.5 h-4 ${sale.status === "voided" ? "bg-red-50 text-red-600" : "bg-amber-50 text-amber-600"}`}>
+                                {sale.status === "voided" ? "Voided" : "Returned"}
+                              </Badge>
+                            </div>
+                          )}
                         </TableCell>
                         <TableCell className="py-4">
                           <div className="flex gap-1">
-                            {sale.payments.map((p, i) => (
+                            {(sale.payments ?? []).map((p, i) => (
                               <Badge key={i} variant="outline" className="bg-slate-50 text-[8px] font-black uppercase tracking-widest border-slate-200 text-slate-600 px-2 h-5">
                                 {p.payment_method}
                               </Badge>
@@ -537,7 +541,7 @@ export default function SalesPage() {
                     <div className="space-y-2 pt-2">
                       <span className="text-[10px] font-black uppercase tracking-widest opacity-40">Payment Synchronization</span>
                       <div className="flex flex-wrap gap-2">
-                        {selectedSale.payments.map((p, i) => (
+                        {(selectedSale.payments ?? []).map((p, i) => (
                           <div key={i} className="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between w-full">
                             <span className="text-[10px] font-bold uppercase">{p.payment_method}</span>
                             <span className="text-xs font-black">₦{p.amount.toLocaleString()}</span>

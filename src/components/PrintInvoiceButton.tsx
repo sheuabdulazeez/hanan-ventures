@@ -3,7 +3,8 @@ import { TSale, TSaleItem } from "@/types/database";
 import { Printer, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { useAppStore } from "@/lib/store";
-import { getCustomerDebtSummary } from "@/database/debtors";
+import { getCustomerDebtSummary, getSaleDebtOwed } from "@/database/debtors";
+import { getSaleReturns } from "@/database/sales";
 import { invoke } from "@tauri-apps/api/core";
 import { pdf } from "@react-pdf/renderer";
 import ReceiptPDF from "./pdf/ReceiptPDF";
@@ -39,10 +40,22 @@ export default function PrintInvoiceButton(props: InvoiceModalProps) {
     }
 
     try {
+      // A reprint must show what was taken back since the sale.
+      let returns = undefined;
+      if (Number(sale.returned_amount || 0) > 0) {
+        const [rows, stillOwed] = await Promise.all([getSaleReturns(sale.id), getSaleDebtOwed(sale.id)]);
+        returns = {
+          amount: Number(sale.returned_amount),
+          refunded: rows.reduce((sum, r) => sum + Number(r.refund_amount || 0), 0),
+          stillOwed,
+        };
+      }
+
       const doc = (
         <ReceiptPDF
           sale={sale}
           items={items}
+          returns={returns}
           settings={{
             businessInfo,
             receiptSettings,

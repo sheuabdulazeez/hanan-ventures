@@ -5,18 +5,16 @@ import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card,CardContent,CardHeader,CardTitle,CardDescription } from '@/components/ui/card';
 import { motion } from 'framer-motion';
 import {
-  ArrowLeft,
-  Building2,
-  User,
-  Mail,
-  Phone,
-  MapPin,
-  Save,
-  ShieldCheck,
-  Truck
+ArrowLeft,
+Building2,
+User,
+Mail,
+Phone,
+MapPin,ShieldCheck,
+Truck
 } from 'lucide-react';
 
 export default function CreateSupplier() {

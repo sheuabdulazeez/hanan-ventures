@@ -1,37 +1,38 @@
 import { parseDbDate } from "@/lib/date";
-import { useEffect, useState } from 'react';
+import { useEffect,useState } from 'react';
 import { Link } from 'react-router';
-import { getExpenses, deleteExpense, type Expense } from '@/database/expenses';
+import { getExpenses,deleteExpense } from '@/database/expenses';
 import { format } from 'date-fns';
+import type { TBusinessExpense } from '@/types/database';
 import { useToast } from '@/hooks/use-toast';
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger
+AlertDialog,
+AlertDialogAction,
+AlertDialogCancel,
+AlertDialogContent,
+AlertDialogDescription,
+AlertDialogFooter,
+AlertDialogHeader,
+AlertDialogTitle,
+AlertDialogTrigger
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow
+Table,
+TableBody,
+TableCell,
+TableHead,
+TableHeader,
+TableRow
 } from "@/components/ui/table";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Search, Plus, Trash2, Receipt, Calendar, Tag, CreditCard, Calculator, Package } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Card,CardContent,CardHeader } from "@/components/ui/card";
+import { Search,Plus,Trash2,Receipt,Calendar,Tag,Calculator } from 'lucide-react';
+import { motion,AnimatePresence } from 'framer-motion';
 import { Badge } from '@/components/ui/badge';
 
 export default function Expenses() {
-  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [expenses, setExpenses] = useState<TBusinessExpense[]>([]);
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [isLoading, setIsLoading] = useState(true);
@@ -59,7 +60,7 @@ export default function Expenses() {
 
   const filteredExpenses = expenses.filter(expense =>
     (expense.description ?? "").toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (expense.category ?? "").toLowerCase().includes(searchTerm.toLowerCase())
+    (expense.expense_type ?? "").toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const indexOfLastExpense = currentPage * expensesPerPage;
@@ -132,7 +133,7 @@ export default function Expenses() {
                 </div>
                 <div>
                   <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Recent Category</p>
-                  <p className="text-2xl font-black text-slate-900">{expenses[0]?.category || 'None'}</p>
+                  <p className="text-2xl font-black text-slate-900">{expenses[0]?.expense_type || 'None'}</p>
                 </div>
               </div>
             </CardContent>
@@ -183,7 +184,7 @@ export default function Expenses() {
                         <TableCell className="px-6 py-4">
                           <div className="flex items-center gap-2">
                             <Calendar className="w-3.5 h-3.5 text-slate-300" />
-                            <p className="text-xs font-bold text-slate-700">{format(parseDbDate(expense.created_at), 'MMM dd, yyyy')}</p>
+                            <p className="text-xs font-bold text-slate-700">{format(parseDbDate(expense.expense_date), 'MMM dd, yyyy')}</p>
                           </div>
                         </TableCell>
                         <TableCell className="py-4">
@@ -191,7 +192,7 @@ export default function Expenses() {
                         </TableCell>
                         <TableCell className="py-4">
                           <Badge variant="outline" className="bg-slate-50 text-[9px] font-black uppercase tracking-widest border-slate-200 text-slate-600 px-2 h-5">
-                            {expense.category}
+                            {expense.expense_type}
                           </Badge>
                         </TableCell>
                         <TableCell className="py-4 text-right">

@@ -13,7 +13,7 @@ interface PrintProfitReportButtonProps {
     totalExpenses: number;
     netProfit: number;
     profitMargin: number;
-  };
+  } | null;
   dailyBreakdown: {
     date: string;
     revenue: number;
@@ -84,6 +84,7 @@ export function PrintProfitReportButton({
         },
         receiptSettings: {
           footerText: settings.receipt_footer,
+          paperSize: "80mm",
         },
         systemSettings: {
           currency: settings.currency,

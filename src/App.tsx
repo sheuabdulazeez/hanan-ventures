@@ -50,7 +50,7 @@ function App() {
                             <Route path='create' element={<CreateStock />} />
                         </Route>
                         <Route path='product-analysis'>
-                            <Route path=':id' element={<ProductAnalysis />} />
+                            <Route path=':id' element={<RoleGuard allow={ADMIN_ROLES}><ProductAnalysis /></RoleGuard>} />
                         </Route>
                         <Route path='suppliers'>
                             <Route path='' element={<RoleGuard allow={ADMIN_ROLES}><Supplliers /></RoleGuard>} />

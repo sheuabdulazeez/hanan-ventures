@@ -1,19 +1,19 @@
 import { parseDbDate } from "@/lib/date";
-import { useState, useEffect } from "react";
+import { useState,useEffect } from "react";
 import { useAppStore } from "@/lib/store";
-import { getPurchaseOrders, createPurchaseReceipt, PurchaseOrder } from "@/database/orders";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import { getPurchaseOrders,createPurchaseReceipt,PurchaseOrder } from "@/database/orders";
+import { Card,CardContent,CardHeader,CardTitle,CardDescription,CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from "@/components/ui/select";
 import { toast } from "@/hooks/use-toast";
-import { Loader2, PackageCheck, Truck } from "lucide-react";
+import { Loader2,PackageCheck,Truck } from "lucide-react";
 import { getPurchaseOrderById } from "@/database/orders";
 
 export default function ReceivePO({ onUpdate }: { onUpdate?: () => void }) {
     const { auth: { user } } = useAppStore();
-    const [loading, setLoading] = useState(false);
+    const [, setLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [pendingPOs, setPendingPOs] = useState<PurchaseOrder[]>([]);
     const [selectedPOId, setSelectedPOId] = useState<string>("");

@@ -27,9 +27,40 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["/src"],
-  "references": [{
-    "path": "./tsconfig.app.json"
-  },
-  { "path": "./tsconfig.node.json" }]
+  "include": ["src"],
+  // Nothing imports these. Delete them, or remove the line to have them checked again.
+  "exclude": [
+    "src/app/sales/Create copy.tsx",
+    "src/app/terminal/index.tsx",
+    "src/components/ExpenseStats.tsx",
+    "src/components/ProductSelect.tsx",
+    "src/components/TerminalModeToggle.tsx",
+    "src/components/dashboard/widgets/ChartWidget.tsx",
+    "src/components/dashboard/widgets/MetricsCard.tsx",
+    "src/components/design-system/Button.tsx",
+    "src/components/design-system/Card.tsx",
+    "src/components/design-system/Input.tsx",
+    "src/components/nav-projects.tsx",
+    "src/components/ui/accordion.tsx",
+    "src/components/ui/aspect-ratio.tsx",
+    "src/components/ui/chart.tsx",
+    "src/components/ui/context-menu.tsx",
+    "src/components/ui/drawer.tsx",
+    "src/components/ui/hover-card.tsx",
+    "src/components/ui/menubar.tsx",
+    "src/components/ui/navigation-menu.tsx",
+    "src/components/ui/pagination.tsx",
+    "src/components/ui/popover.tsx",
+    "src/components/ui/progress.tsx",
+    "src/components/ui/resizable.tsx",
+    "src/components/ui/sonner.tsx",
+    "src/components/ui/toggle-group.tsx",
+    "src/components/ui/toggle.tsx",
+    "src/hooks/use-mobile.tsx",
+    "src/hooks/useAnimatedValue.ts",
+    "src/lib/dashboard-store.ts",
+    "src/lib/mock-dashboard-data.ts",
+    "src/lib/mock-data.ts",
+    "src/lib/po-print-utils.ts"
+  ]
 }

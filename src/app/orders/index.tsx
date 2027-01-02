@@ -1,28 +1,24 @@
 "use client";
 
 import { parseDbDate } from "@/lib/date";
-import { useEffect, useState } from "react";
+import { useEffect,useState } from "react";
 import { format } from "date-fns";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion,AnimatePresence } from "framer-motion";
 import {
-  FileText,
-  Plus,
-  Search,
-  Filter,
-  ClipboardList,
-  ChevronRight,
-  User,
-  Package,
-  XCircle,
-  Truck,
-  CheckCircle2,
-  AlertCircle,
-  FileBox,
-  Calendar,
-  CheckCircle,
-  Loader2,
-  Printer,
-  Wallet
+FileText,
+Plus,
+Search,
+Filter,
+ClipboardList,User,
+Package,
+XCircle,
+Truck,
+CheckCircle2,
+AlertCircle,
+FileBox,
+Calendar,
+CheckCircle,Printer,
+Wallet
 } from "lucide-react";
 import { pdf } from "@react-pdf/renderer";
 import { invoke } from "@tauri-apps/api/core";
@@ -30,51 +26,51 @@ import PurchaseOrderPDF from "@/components/pdf/PurchaseOrderPDF";
 import SupplierPaymentDialog from "./SupplierPaymentDialog";
 import Payments from "./Payments";
 import {
-  Card,
-  CardContent,
-  CardHeader,
+Card,
+CardContent,
+CardHeader,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
+Table,
+TableBody,
+TableCell,
+TableHead,
+TableHeader,
+TableRow,
 } from "@/components/ui/table";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogClose
+Dialog,
+DialogContent,
+DialogDescription,
+DialogFooter,
+DialogHeader,
+DialogTitle,
+DialogTrigger,
+DialogClose
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+Select,
+SelectContent,
+SelectItem,
+SelectTrigger,
+SelectValue,
 } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs,TabsContent,TabsList,TabsTrigger } from "@/components/ui/tabs";
 import {
-  getPurchaseOrders,
-  createPurchaseOrder,
-  getPurchaseOrderById,
-  PurchaseOrder,
+getPurchaseOrders,
+createPurchaseOrder,
+getPurchaseOrderById,
+PurchaseOrder,
 } from "@/database/orders";
 import { getSupplierPayableByPurchaseOrder } from "@/database/supplier-payments";
-import { getSuppliers, Supplier } from "@/database/suppliers";
+import { getSuppliers,Supplier } from "@/database/suppliers";
 import { getProducts } from "@/database/products";
-import { TProduct, TPurchaseOrderPayableSummary } from "@/types/database";
+import { TProduct,TPurchaseOrderPayableSummary } from "@/types/database";
 import { toast } from "@/hooks/use-toast";
 import { useAppStore } from "@/lib/store";
 import ReceivePO from "./Receive";
@@ -164,7 +160,7 @@ export default function PurchaseOrdersPage() {
 
       await createPurchaseOrder(
         newPO.supplier_id,
-        user.id,
+        user!.id,
         newPO.items.map((item) => ({
           productId: item.product_id,
           quantity: item.quantity_ordered,
@@ -529,7 +525,9 @@ export default function PurchaseOrdersPage() {
                               <TableHead className="text-[10px] font-black uppercase tracking-widest text-slate-400 h-12 px-6">Order ID</TableHead>
                               <TableHead className="text-[10px] font-black uppercase tracking-widest text-slate-400 h-12">Supplier</TableHead>
                               <TableHead className="text-[10px] font-black uppercase tracking-widest text-slate-400 h-12">Date</TableHead>
-                              <TableHead className="text-[10px] font-black uppercase tracking-widest text-slate-400 h-12">Total Cost</TableHead>
+                              {isAdmin && (
+                                <TableHead className="text-[10px] font-black uppercase tracking-widest text-slate-400 h-12">Total Cost</TableHead>
+                              )}
                               <TableHead className="text-[10px] font-black uppercase tracking-widest text-slate-400 h-12">Status</TableHead>
                             </TableRow>
                           </TableHeader>
@@ -566,9 +564,11 @@ export default function PurchaseOrdersPage() {
                                         <p className="text-xs font-bold text-slate-500">{format(parseDbDate(po.order_date), "MMM dd, yyyy")}</p>
                                       </div>
                                     </TableCell>
-                                    <TableCell className="py-4">
-                                      <p className="text-xs font-bold text-slate-900">₦{po?.total_cost?.toLocaleString()}</p>
-                                    </TableCell>
+                                    {isAdmin && (
+                                      <TableCell className="py-4">
+                                        <p className="text-xs font-bold text-slate-900">₦{po?.total_cost?.toLocaleString()}</p>
+                                      </TableCell>
+                                    )}
                                     <TableCell className="py-4">
                                       <Badge variant="outline" className={`h-6 px-2 text-[8px] font-black uppercase tracking-widest border-none gap-1.5 ${status.className}`}>
                                         {status.icon}
@@ -581,7 +581,7 @@ export default function PurchaseOrdersPage() {
                             </AnimatePresence>
                             {filteredOrders.length === 0 && (
                               <TableRow>
-                                <TableCell colSpan={5} className="h-64 text-center">
+                                <TableCell colSpan={isAdmin ? 5 : 4} className="h-64 text-center">
                                   <div className="flex flex-col items-center justify-center gap-3">
                                     <ClipboardList className="w-12 h-12 text-slate-100" />
                                     <p className="text-xs font-black uppercase tracking-widest text-slate-400">No purchase records found</p>
@@ -666,60 +666,64 @@ export default function PurchaseOrdersPage() {
                     <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Order Date</p>
                     <p className="text-sm font-black text-slate-900">{format(parseDbDate(selectedPO.order_date), "PPP")}</p>
                   </div>
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Total Amounts</p>
-                    <p className="text-sm font-black text-green-600">₦{selectedPO?.total_cost?.toLocaleString()}</p>
-                  </div>
+                  {isAdmin && (
+                    <div className="space-y-1">
+                      <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Total Amounts</p>
+                      <p className="text-sm font-black text-green-600">₦{selectedPO?.total_cost?.toLocaleString()}</p>
+                    </div>
+                  )}
                 </div>
 
-                <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-5">
-                  <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                    <div>
-                      <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-                        Supplier Balance For This PO
-                      </p>
-                      <p className="mt-1 text-sm font-medium text-slate-500">
-                        Liability is created only from approved received stock.
-                      </p>
+                {isAdmin && (
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-5">
+                    <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                      <div>
+                        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                          Supplier Balance For This PO
+                        </p>
+                        <p className="mt-1 text-sm font-medium text-slate-500">
+                          Liability is created only from approved received stock.
+                        </p>
+                      </div>
+                      {isAdmin && (
+                        <Button
+                          className="bg-slate-900 hover:bg-slate-800 text-white font-black uppercase tracking-widest text-[10px]"
+                          onClick={() => setShowPaymentDialog(true)}
+                        >
+                          <Plus className="w-4 h-4 mr-2" />
+                          Record Payment
+                        </Button>
+                      )}
                     </div>
-                    {isAdmin && (
-                      <Button
-                        className="bg-slate-900 hover:bg-slate-800 text-white font-black uppercase tracking-widest text-[10px]"
-                        onClick={() => setShowPaymentDialog(true)}
-                      >
-                        <Plus className="w-4 h-4 mr-2" />
-                        Record Payment
-                      </Button>
-                    )}
-                  </div>
 
-                  <div className="mt-4 grid gap-3 md:grid-cols-3">
-                    <div className="rounded-xl border border-slate-200 bg-white p-4">
-                      <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-                        Accrued
-                      </p>
-                      <p className="mt-2 text-xl font-black text-slate-900">
-                        ₦{Number(selectedPOSummary?.total_accrued || 0).toLocaleString()}
-                      </p>
-                    </div>
-                    <div className="rounded-xl border border-slate-200 bg-white p-4">
-                      <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-                        Paid
-                      </p>
-                      <p className="mt-2 text-xl font-black text-emerald-600">
-                        ₦{Number(selectedPOSummary?.total_paid || 0).toLocaleString()}
-                      </p>
-                    </div>
-                    <div className="rounded-xl border border-slate-200 bg-white p-4">
-                      <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-                        Outstanding
-                      </p>
-                      <p className="mt-2 text-xl font-black text-amber-600">
-                        ₦{Number(selectedPOSummary?.outstanding || 0).toLocaleString()}
-                      </p>
+                    <div className="mt-4 grid gap-3 md:grid-cols-3">
+                      <div className="rounded-xl border border-slate-200 bg-white p-4">
+                        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                          Accrued
+                        </p>
+                        <p className="mt-2 text-xl font-black text-slate-900">
+                          ₦{Number(selectedPOSummary?.total_accrued || 0).toLocaleString()}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-slate-200 bg-white p-4">
+                        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                          Paid
+                        </p>
+                        <p className="mt-2 text-xl font-black text-emerald-600">
+                          ₦{Number(selectedPOSummary?.total_paid || 0).toLocaleString()}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-slate-200 bg-white p-4">
+                        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                          Outstanding
+                        </p>
+                        <p className="mt-2 text-xl font-black text-amber-600">
+                          ₦{Number(selectedPOSummary?.outstanding || 0).toLocaleString()}
+                        </p>
+                      </div>
                     </div>
                   </div>
-                </div>
+                )}
 
                 <div className="rounded-xl border border-slate-100 overflow-hidden">
                   <Table>
@@ -727,8 +731,12 @@ export default function PurchaseOrdersPage() {
                       <TableRow className="hover:bg-transparent border-slate-100">
                         <TableHead className="text-[9px] font-black h-9 px-4 uppercase tracking-widest">Description</TableHead>
                         <TableHead className="text-[9px] font-black h-9 text-center uppercase tracking-widest">Qty</TableHead>
-                        <TableHead className="text-[9px] font-black h-9 text-right uppercase tracking-widest">Unit Price</TableHead>
-                        <TableHead className="text-[9px] font-black h-9 text-right px-4 uppercase tracking-widest">Total</TableHead>
+                        {isAdmin && (
+                          <TableHead className="text-[9px] font-black h-9 text-right uppercase tracking-widest">Unit Price</TableHead>
+                        )}
+                        {isAdmin && (
+                          <TableHead className="text-[9px] font-black h-9 text-right px-4 uppercase tracking-widest">Total</TableHead>
+                        )}
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -740,10 +748,14 @@ export default function PurchaseOrdersPage() {
                           <TableCell className="text-center py-3">
                             <Badge variant="outline" className="text-[10px] font-black bg-white border-slate-200">{item.quantity_ordered}</Badge>
                           </TableCell>
-                          <TableCell className="text-right py-3 text-xs font-bold text-slate-400">₦{item.unit_price.toLocaleString()}</TableCell>
-                          <TableCell className="text-right px-4 py-3 text-xs font-black text-slate-900">
-                            ₦{(item.quantity_ordered * item.unit_price).toLocaleString()}
-                          </TableCell>
+                          {isAdmin && (
+                            <TableCell className="text-right py-3 text-xs font-bold text-slate-400">₦{item.unit_price.toLocaleString()}</TableCell>
+                          )}
+                          {isAdmin && (
+                            <TableCell className="text-right px-4 py-3 text-xs font-black text-slate-900">
+                              ₦{(item.quantity_ordered * item.unit_price).toLocaleString()}
+                            </TableCell>
+                          )}
                         </TableRow>
                       ))}
                     </TableBody>
@@ -753,65 +765,67 @@ export default function PurchaseOrdersPage() {
 
               <DialogFooter className="bg-slate-50/50 p-4 border-t border-slate-100 flex justify-between items-center">
                 <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    className="h-9 px-4 text-[10px] font-black uppercase tracking-widest text-slate-600 border-slate-200 bg-white hover:bg-slate-50"
-                    onClick={async () => {
-                      if (!selectedPO) return;
+                  {isAdmin && (
+                    <Button
+                      variant="outline"
+                      className="h-9 px-4 text-[10px] font-black uppercase tracking-widest text-slate-600 border-slate-200 bg-white hover:bg-slate-50"
+                      onClick={async () => {
+                        if (!selectedPO) return;
 
-                      if (!receiptSettings.printerPort) {
-                        toast({
-                          variant: "destructive",
-                          title: "No printer selected",
-                          description: "Please select a printer in settings."
+                        if (!receiptSettings.printerPort) {
+                          toast({
+                            variant: "destructive",
+                            title: "No printer selected",
+                            description: "Please select a printer in settings."
+                          });
+                          return;
+                        }
+
+                        const doc = (
+                          <PurchaseOrderPDF
+                            po={selectedPO}
+                            settings={{
+                              businessInfo,
+                              receiptSettings
+                            }}
+                          />
+                        );
+
+                        const blob = await pdf(doc).toBlob();
+                        const buffer = await blob.arrayBuffer();
+                        const bytes = Array.from(new Uint8Array(buffer));
+                        const printOptions =
+                          receiptSettings.printTransport === "serial"
+                            ? {
+                                transport: "serial" as const,
+                                serialConfig: {
+                                  baud_rate: receiptSettings.serialBaudRate,
+                                  timeout_ms: receiptSettings.serialTimeoutMs,
+                                  chunk_size: receiptSettings.serialChunkSize,
+                                  chunk_delay_ms: receiptSettings.serialChunkDelayMs,
+                                  parity: receiptSettings.serialParity,
+                                  stop_bits: receiptSettings.serialStopBits,
+                                  data_bits: receiptSettings.serialDataBits,
+                                  flow_control: receiptSettings.serialFlowControl,
+                                },
+                              }
+                            : {
+                                transport: "spooler" as const,
+                                serialConfig: undefined,
+                              };
+
+                        await invoke("print_pdf", {
+                          printerPort: receiptSettings.printerPort,
+                          pdfBytes: bytes,
+                          paperWidth: receiptSettings.paperSize === "58mm" ? 58 : 80,
+                          transport: printOptions.transport,
+                          serialConfig: printOptions.serialConfig,
                         });
-                        return;
-                      }
-
-                      const doc = (
-                        <PurchaseOrderPDF
-                          po={selectedPO}
-                          settings={{
-                            businessInfo,
-                            receiptSettings
-                          }}
-                        />
-                      );
-
-                      const blob = await pdf(doc).toBlob();
-                      const buffer = await blob.arrayBuffer();
-                      const bytes = Array.from(new Uint8Array(buffer));
-                      const printOptions =
-                        receiptSettings.printTransport === "serial"
-                          ? {
-                              transport: "serial" as const,
-                              serialConfig: {
-                                baud_rate: receiptSettings.serialBaudRate,
-                                timeout_ms: receiptSettings.serialTimeoutMs,
-                                chunk_size: receiptSettings.serialChunkSize,
-                                chunk_delay_ms: receiptSettings.serialChunkDelayMs,
-                                parity: receiptSettings.serialParity,
-                                stop_bits: receiptSettings.serialStopBits,
-                                data_bits: receiptSettings.serialDataBits,
-                                flow_control: receiptSettings.serialFlowControl,
-                              },
-                            }
-                          : {
-                              transport: "spooler" as const,
-                              serialConfig: undefined,
-                            };
-
-                      await invoke("print_pdf", {
-                        printerPort: receiptSettings.printerPort,
-                        pdfBytes: bytes,
-                        paperWidth: receiptSettings.paperSize === "58mm" ? 58 : 80,
-                        transport: printOptions.transport,
-                        serialConfig: printOptions.serialConfig,
-                      });
-                    }}
-                  >
-                    <Printer className="w-3.5 h-3.5 mr-2" /> Print PO
-                  </Button>
+                      }}
+                    >
+                      <Printer className="w-3.5 h-3.5 mr-2" /> Print PO
+                    </Button>
+                  )}
                 </div>
                 <Button variant="ghost" className="text-[10px] font-black uppercase tracking-widest text-slate-400" onClick={() => setSelectedPO(null)}>Close</Button>
               </DialogFooter>

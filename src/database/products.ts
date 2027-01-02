@@ -107,48 +107,80 @@ export async function createProduct(
   }
 }
 
-export async function updateProduct(id: string, product: Partial<Omit<TProduct, "id" | "created_at" | "updated_at">>) {
+type UnitInput = Omit<TProductUnit, "id" | "product_id" | "created_at" | "updated_at">;
+
+/**
+ * Save product fields and, optionally, its units in one transaction.
+ * Existing unit rows are updated in place: purchase order and receipt lines point
+ * at their ids, so deleting and re-inserting them fails.
+ */
+export async function updateProduct(
+  id: string,
+  product: Partial<Omit<TProduct, "id" | "created_at" | "updated_at" | "product_units">>,
+  units?: UnitInput[]
+) {
   const db = await initDatabase();
   const filteredEntries = Object.entries(product)
     .filter(([_, value]) => value !== undefined);
 
-  if (filteredEntries.length === 0) return;
-
-  const setClause = filteredEntries
-    .map(([key, _], index) => `${key} = $${index + 1}`)
-    .join(', ');
-
-  const values = filteredEntries.map(([_, value]) => value);
-  values.push(id);
-
-  await db.execute(
-    `UPDATE products SET ${setClause}, updated_at = CURRENT_TIMESTAMP WHERE id = $${values.length}`,
-    values
-  );
-}
-
-export async function updateProductUnits(
-  productId: string,
-  units: Omit<TProductUnit, "id" | "product_id" | "created_at" | "updated_at">[]
-) {
-  const db = await initDatabase();
   try {
     await db.beginTransaction();
 
-    // Remove existing units
-    await db.executeQuery('DELETE FROM product_units WHERE product_id = $1', [productId]);
-
-    // Insert new units
-    for (const pu of units) {
+    if (filteredEntries.length > 0) {
+      const setClause = filteredEntries
+        .map(([key, _], index) => `${key} = $${index + 1}`)
+        .join(', ');
+      const values: unknown[] = filteredEntries.map(([_, value]) => value);
+      values.push(id);
       await db.executeQuery(
-        'INSERT INTO product_units (product_id, unit_id, conversion_to_base, selling_price, is_primary) VALUES ($1, $2, $3, $4, $5)',
-        [productId, pu.unit_id, pu.conversion_to_base, pu.selling_price, pu.is_primary ? 1 : 0]
+        `UPDATE products SET ${setClause}, updated_at = CURRENT_TIMESTAMP WHERE id = $${values.length}`,
+        values
       );
+    }
+
+    if (units) {
+      if (units.some((u) => !u.unit_id)) {
+        throw new Error("Choose a unit for every unit row.");
+      }
+      if (new Set(units.map((u) => u.unit_id)).size !== units.length) {
+        throw new Error("The same unit is listed twice.");
+      }
+
+      const existing = await db.select<{ id: string; unit_id: string; abbrev: string; on_orders: number }[]>(
+        `SELECT pu.id, pu.unit_id, cu.abbrev,
+                EXISTS (SELECT 1 FROM purchase_order_items WHERE unit_id = pu.id)
+             OR EXISTS (SELECT 1 FROM purchase_receipt_items WHERE unit_id = pu.id) as on_orders
+         FROM product_units pu
+         JOIN common_units cu ON cu.id = pu.unit_id
+         WHERE pu.product_id = $1`,
+        [id]
+      );
+
+      for (const row of existing) {
+        if (units.some((u) => u.unit_id === row.unit_id)) continue;
+        if (row.on_orders) {
+          throw new Error(`The ${row.abbrev} unit is used on a purchase order and can't be removed.`);
+        }
+        await db.executeQuery('DELETE FROM product_units WHERE id = $1', [row.id]);
+      }
+
+      for (const pu of units) {
+        await db.executeQuery(
+          `INSERT INTO product_units (product_id, unit_id, conversion_to_base, selling_price, is_primary)
+           VALUES ($1, $2, $3, $4, $5)
+           ON CONFLICT(product_id, unit_id) DO UPDATE SET
+             conversion_to_base = excluded.conversion_to_base,
+             selling_price = excluded.selling_price,
+             is_primary = excluded.is_primary,
+             updated_at = CURRENT_TIMESTAMP`,
+          [id, pu.unit_id, pu.conversion_to_base, pu.selling_price, pu.is_primary ? 1 : 0]
+        );
+      }
     }
 
     await db.commit();
   } catch (error) {
-    await db.rollback();
+    try { await db.rollback(); } catch { }
     throw error;
   }
 }
@@ -360,14 +392,14 @@ export async function getProductAnalytics(productId: string) {
   const salesData = await db.selectOne(
     `SELECT 
        COUNT(DISTINCT si.sale_id) as totalTransactions,
-       SUM(si.quantity - si.returned_quantity) as totalSales,
-       SUM(si.total_price * (si.quantity - si.returned_quantity) / si.quantity) as totalRevenue,
-       AVG(si.unit_price) as avgSellingPrice,
-       MIN(si.unit_price) as minSellingPrice,
-       MAX(si.unit_price) as maxSellingPrice,
-       ((SUM(si.profit * (si.quantity - si.returned_quantity) / si.quantity) / SUM(si.total_price * (si.quantity - si.returned_quantity) / si.quantity)) * 100) as profitMargin,
-       (SUM(si.profit * (si.quantity - si.returned_quantity) / si.quantity) / SUM(si.quantity - si.returned_quantity)) as avgProfitPerSale,
-       SUM(si.profit * (si.quantity - si.returned_quantity) / si.quantity) as totalProfit
+       COALESCE(SUM(si.quantity - si.returned_quantity), 0) as totalSales,
+       COALESCE(SUM(si.total_price * (si.quantity - si.returned_quantity) / si.quantity), 0) as totalRevenue,
+       COALESCE(AVG(si.unit_price), 0) as avgSellingPrice,
+       COALESCE(MIN(si.unit_price), 0) as minSellingPrice,
+       COALESCE(MAX(si.unit_price), 0) as maxSellingPrice,
+       COALESCE(((SUM(si.profit * (si.quantity - si.returned_quantity) / si.quantity) / SUM(si.total_price * (si.quantity - si.returned_quantity) / si.quantity)) * 100), 0) as profitMargin,
+       COALESCE((SUM(si.profit * (si.quantity - si.returned_quantity) / si.quantity) / SUM(si.quantity - si.returned_quantity)), 0) as avgProfitPerSale,
+       COALESCE(SUM(si.profit * (si.quantity - si.returned_quantity) / si.quantity), 0) as totalProfit
      FROM sale_items si
      WHERE si.product_id = $1`,
     [productId]

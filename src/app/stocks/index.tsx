@@ -1,24 +1,24 @@
-import { getProducts, updateProductPrices, updateProduct } from "@/database/products";
-import { InventoryAdjustmentType, TProduct } from "@/types/database";
-import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { getProducts,updateProductPrices,updateProduct } from "@/database/products";
+import { InventoryAdjustmentType,TProduct } from "@/types/database";
+import { useEffect,useState } from "react";
+import { Link,useNavigate } from "react-router";
 import { format } from "date-fns";
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
+Dialog,
+DialogClose,
+DialogContent,
+DialogDescription,
+DialogFooter,
+DialogHeader,
+DialogTitle,
+DialogTrigger,
 } from "@/components/ui/dialog";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+Select,
+SelectContent,
+SelectItem,
+SelectTrigger,
+SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
@@ -29,47 +29,41 @@ import { updateProductQuantity } from "@/database/products";
 import { toast } from "@/hooks/use-toast";
 import { useAppStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs,TabsContent,TabsList,TabsTrigger } from "@/components/ui/tabs";
 import { PrintStockReportButton } from "@/components/PrintStockReportButton";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card,CardContent,CardHeader } from "@/components/ui/card";
 import { pdf } from "@react-pdf/renderer";
 import StockReportPDF from "@/components/pdf/StockReportPDF";
 import * as XLSX from "xlsx";
 import { invoke } from "@tauri-apps/api/core";
 import {
-  Search,
-  Plus,
-  Trash2,
-  Package,
-  Boxes,
-  ChartLine,
-  AlertTriangle,
-  Pencil,
-  Eye,
-  History,
-  TrendingDown,
-  TrendingUp,
-  Tag,
-  Warehouse,
-  LayoutGrid,
-  Box,
-  PlusCircle,
-  MinusCircle,
-  CheckCircle2,
-  Settings2,
-  Info
+Search,
+Plus,
+Trash2,
+Package,
+Boxes,
+ChartLine,
+AlertTriangle,
+Pencil,
+Eye,
+History,
+TrendingDown,
+TrendingUp,
+Tag,
+Warehouse,
+LayoutGrid,PlusCircle,CheckCircle2,Info
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { getCommonUnits, updateProductUnits } from "@/database/products";
-import { TCommonUnit, TProductUnit } from '@/types/database';
+import { motion,AnimatePresence } from 'framer-motion';
+import { getCommonUnits } from "@/database/products";
+import { TCommonUnit,TProductUnit } from '@/types/database';
 import { Badge } from '@/components/ui/badge';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow
+Table,
+TableBody,
+TableCell,
+TableHead,
+TableHeader,
+TableRow
 } from "@/components/ui/table";
 
 export default function Stocks() {
@@ -176,25 +170,24 @@ export default function Stocks() {
     try {
       if (!selectedProduct) return;
 
+      // Undefined means "leave the units as they are".
+      const unitsToSave =
+        editProductUnits.length > 0 || (!hasVariations && (selectedProduct.product_units?.length || 0) > 0)
+          ? (hasVariations ? editProductUnits : editProductUnits.filter(u => u.is_primary)).map(u => ({
+            unit_id: u.unit_id,
+            conversion_to_base: u.conversion_to_base,
+            selling_price: u.selling_price,
+            is_primary: u.is_primary
+          }))
+          : undefined;
+
       if (activeTab === "details") {
         await updateProduct(selectedProduct.id, {
           name: editForm.name,
           category: editForm.category,
           reorder_level: editForm.stockAlert,
-          base_unit: editBaseUnitId || null
-        });
-
-        // Also update units if they were changed (basic sync)
-        const unitsToSave = hasVariations ? editProductUnits : editProductUnits.filter(u => u.is_primary);
-        const shouldSyncUnits = editProductUnits.length > 0 || (!hasVariations && (selectedProduct.product_units?.length || 0) > 0);
-        if (shouldSyncUnits) {
-          await updateProductUnits(selectedProduct.id, unitsToSave.map(u => ({
-            unit_id: u.unit_id,
-            conversion_to_base: u.conversion_to_base,
-            selling_price: u.selling_price,
-            is_primary: u.is_primary
-          })));
-        }
+          base_unit: (editBaseUnitId || null) as string
+        }, unitsToSave);
       } else if (activeTab === "quantity") {
         if (quantityChange) {
           await updateProductQuantity(
@@ -210,23 +203,12 @@ export default function Stocks() {
         if (newSellingPrice !== null && newSellingPrice !== selectedProduct.selling_price) priceUpdates.sellingPrice = newSellingPrice;
 
         if (Object.keys(priceUpdates).length > 0) {
-          await updateProductPrices(selectedProduct.id, priceUpdates, adjustmentReason, user.id);
+          await updateProductPrices(selectedProduct.id, priceUpdates, adjustmentReason, user!.id);
         }
       } else if (activeTab === "units") {
         await updateProduct(selectedProduct.id, {
-          base_unit: editBaseUnitId || null
-        });
-
-        const unitsToSave = hasVariations ? editProductUnits : editProductUnits.filter(u => u.is_primary);
-        const shouldSyncUnits = editProductUnits.length > 0 || (!hasVariations && (selectedProduct.product_units?.length || 0) > 0);
-        if (shouldSyncUnits) {
-          await updateProductUnits(selectedProduct.id, unitsToSave.map(u => ({
-            unit_id: u.unit_id,
-            conversion_to_base: u.conversion_to_base,
-            selling_price: u.selling_price,
-            is_primary: u.is_primary
-          })));
-        }
+          base_unit: (editBaseUnitId || null) as string
+        }, unitsToSave);
       }
 
       await loadProducts();
@@ -249,8 +231,8 @@ export default function Stocks() {
     } catch (error) {
       toast({
         variant: "destructive",
-        title: "Error",
-        description: `Failed to update product ${activeTab}`,
+        title: `Failed to update product ${activeTab}`,
+        description: error instanceof Error ? error.message : String(error),
       });
     }
   };
@@ -279,7 +261,7 @@ export default function Stocks() {
         Product: p.name,
         Category: p.category || "",
         Quantity: p.quantity_on_hand,
-        Cost: p.cost_price,
+        ...(isAdmin ? { Cost: p.cost_price } : {}),
         Price: p.selling_price,
         ReorderLevel: p.reorder_level || 0,
       }));
@@ -301,6 +283,7 @@ export default function Stocks() {
       const doc = (
         <StockReportPDF
           products={filteredProducts}
+          showCost={isAdmin}
           businessName={useAppStore.getState().businessInfo.name}
         />
       );
@@ -327,7 +310,7 @@ export default function Stocks() {
               <p className="text-slate-500 font-medium tracking-tight">Monitor and manage your product stock levels</p>
             </div>
             <div className="flex items-center gap-3">
-              <PrintStockReportButton products={products} />
+              <PrintStockReportButton products={products} showCost={isAdmin} />
               <Button
                 variant="outline"
                 size="sm"
@@ -464,7 +447,7 @@ export default function Stocks() {
                     <TableHead className="text-[10px] font-black uppercase tracking-widest text-slate-400 h-12 px-6">Product Details</TableHead>
                     <TableHead className="text-[10px] font-black uppercase tracking-widest text-slate-400 h-12">Pricing</TableHead>
                     <TableHead className="text-[10px] font-black uppercase tracking-widest text-slate-400 h-12">Stock</TableHead>
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest text-slate-400 h-12">Margin</TableHead>
+                    {isAdmin && <TableHead className="text-[10px] font-black uppercase tracking-widest text-slate-400 h-12">Margin</TableHead>}
                     {isAdmin && <TableHead className="text-[10px] font-black uppercase tracking-widest text-slate-400 h-12 text-right px-6">Actions</TableHead>}
                   </TableRow>
                 </TableHeader>
@@ -507,9 +490,11 @@ export default function Stocks() {
                               <p className="text-xs font-black text-slate-900 uppercase tracking-tighter flex items-center gap-1.5">
                                 <span className="text-[8px] text-slate-400">SELL:</span> ₦{p.selling_price.toLocaleString()}
                               </p>
-                              <p className="text-[10px] font-bold text-slate-400 flex items-center gap-1.5">
+                              {isAdmin && (
+                                <p className="text-[10px] font-bold text-slate-400 flex items-center gap-1.5">
                                 <span className="text-[8px] uppercase tracking-tighter">COST:</span> ₦{p.cost_price.toLocaleString()}
                               </p>
+                              )}
                             </div>
                           </TableCell>
                           <TableCell className="py-4">
@@ -518,12 +503,14 @@ export default function Stocks() {
                               <p className="text-[8px] font-black uppercase tracking-widest text-slate-400 mt-1">Units</p>
                             </div>
                           </TableCell>
-                          <TableCell className="py-4">
+                          {isAdmin && (
+                            <TableCell className="py-4">
                             <div className="flex flex-col">
                               <p className="text-xs font-black text-emerald-600">₦{margin.toLocaleString()}</p>
                               <p className="text-[9px] font-bold text-slate-400">{marginPercent.toFixed(1)}%</p>
                             </div>
                           </TableCell>
+                          )}
                           {isAdmin && (
                             <TableCell className="text-right px-6 py-4 space-x-1">
                               <div className="flex justify-end opacity-0 group-hover:opacity-100 transition-opacity">
@@ -640,9 +627,11 @@ export default function Stocks() {
                                                       <SelectValue placeholder="Select Unit" />
                                                     </SelectTrigger>
                                                     <SelectContent>
-                                                      {commonUnits.map(unit => (
-                                                        <SelectItem key={unit.id} value={unit.id} className="font-bold uppercase text-[10px]">{unit.abbrev}</SelectItem>
-                                                      ))}
+                                                      {commonUnits
+                                                        .filter(unit => unit.id === editBaseUnitId || editProductUnits.some(u => u.unit_id === unit.id))
+                                                        .map(unit => (
+                                                          <SelectItem key={unit.id} value={unit.id} className="font-bold uppercase text-[10px]">{unit.abbrev}</SelectItem>
+                                                        ))}
                                                     </SelectContent>
                                                   </Select>
                                                 </div>
@@ -791,7 +780,7 @@ export default function Stocks() {
                                                           >
                                                             {u.is_primary ? <CheckCircle2 className="w-3 h-3 mr-1" /> : "Primary"}
                                                           </Button>
-                                                          <Button type="button" variant="ghost" size="sm" onClick={() => removeUnitRow(idx)} className="h-9 text-rose-500 hover:text-rose-600 hover:bg-rose-50 ml-1 rounded-lg">
+                                                          <Button type="button" variant="ghost" size="sm" onClick={() => removeUnitRow(editProductUnits.indexOf(u))} className="h-9 text-rose-500 hover:text-rose-600 hover:bg-rose-50 ml-1 rounded-lg">
                                                             <Trash2 className="w-3.5 h-3.5" />
                                                           </Button>
                                                         </div>
@@ -850,7 +839,7 @@ export default function Stocks() {
                   </AnimatePresence>
                   {filteredProducts.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={isAdmin ? 5 : 4} className="h-64 text-center">
+                      <TableCell colSpan={isAdmin ? 5 : 3} className="h-64 text-center">
                         <div className="flex flex-col items-center justify-center gap-3">
                           <Package className="w-12 h-12 text-slate-100" />
                           <p className="text-xs font-black uppercase tracking-widest text-slate-400">No inventory matches found</p>

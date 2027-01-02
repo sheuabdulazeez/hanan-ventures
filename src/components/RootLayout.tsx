@@ -1,7 +1,7 @@
 
 import { useEffect } from 'react';
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow"
-import { Outlet, useLocation, useNavigate } from 'react-router';
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { Outlet,useLocation,useNavigate } from 'react-router';
 import { Toaster } from './ui/toaster';
 import { useAppStore } from '@/lib/store';
 import ForceChangePasswordScreen from './ForceChangePasswordScreen';
@@ -24,7 +24,7 @@ const RootLayout = () => {
 
 
   useEffect(() => {
-    window.onCloseRequested(async (event) => {
+    window.onCloseRequested(async () => {
       logout();
     });
   }, [])

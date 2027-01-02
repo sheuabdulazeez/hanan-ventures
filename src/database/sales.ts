@@ -150,8 +150,8 @@ export async function createSale(
         sale.employee_id,
         totalAmount,
         discount,
-        round2(sale.total_cost),
-        round2(sale.gross_profit),
+        round2(sale.total_cost ?? 0),
+        round2(sale.gross_profit ?? 0),
       ]
     );
 

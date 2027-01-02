@@ -1,6 +1,6 @@
 import { getAdminSettings } from '@/database/settings'
-import { getActiveSession, logoutSession } from '@/database/user'
-import { TSale, TUser } from '@/types/database'
+import { getActiveSession,logoutSession } from '@/database/user'
+import { TUser } from '@/types/database'
 import { LazyStore } from '@tauri-apps/plugin-store'
 import { create } from 'zustand'
 import { ActiveSale } from '@/types/sales'
@@ -231,7 +231,7 @@ store.init().then(async () => {
   // the user must log in again; after a mere UI reload the session is still live.
   const savedUser = await getActiveSession()
   if (!savedUser) await store.delete('user')
-  const savedActiveSales: ActiveSale[] = await store.get('activeSales')
+  const savedActiveSales = await store.get<ActiveSale[]>('activeSales')
   if (savedActiveSales?.length) {
     useAppStore.getState().activeSales = savedActiveSales as ActiveSale[]
   } else {

@@ -1,40 +1,39 @@
 import { parseDbDate } from "@/lib/date";
-import { useState, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useState,useEffect } from 'react';
+import { Card,CardContent,CardDescription,CardHeader,CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from '@/components/ui/select';
+import { Table,TableBody,TableCell,TableHead,TableHeader,TableRow } from '@/components/ui/table';
 import {
-  TrendingUp,
-  TrendingDown,
-  DollarSign,
-  Calculator,
-  Calendar,
-  BarChart4,
-  ArrowRight,
-  PieChart,
-  Target,
-  FileText,
-  Package
+TrendingUp,
+TrendingDown,
+DollarSign,
+Calculator,
+Calendar,
+BarChart4,
+ArrowRight,
+PieChart,
+Target,
+FileText,
+Package
 } from 'lucide-react';
 import {
-  ProfitData,
-  ProfitByPeriod,
-  ProductProfitability,
-  getTodayProfit,
-  getYesterdayProfit,
-  getWeekProfit,
-  getMonthProfit,
-  getProfitByDateRange,
-  getDailyProfitBreakdown,
-  getProductProfitability
+ProfitData,
+ProfitByPeriod,
+ProductProfitability,
+getTodayProfit,
+getYesterdayProfit,
+getWeekProfit,
+getMonthProfit,
+getProfitByDateRange,
+getDailyProfitBreakdown,
+getProductProfitability
 } from '@/database/profit';
 import { useToast } from '@/hooks/use-toast';
 import { PrintProfitReportButton } from '@/components/PrintProfitReportButton';
 import { getAdminSettings } from '@/database/settings';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion,AnimatePresence } from 'framer-motion';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
 

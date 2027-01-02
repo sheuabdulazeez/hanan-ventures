@@ -1,18 +1,17 @@
 import { useState } from "react";
-import { motion } from "framer-motion";
 import { toast } from "../hooks/use-toast";
 import { login } from "@/database/user";
 import { useAppStore } from "@/lib/store";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
-import { Eye, EyeOff, ShoppingCart } from "lucide-react";
+import { Eye,EyeOff,ShoppingCart } from "lucide-react";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
+Card,
+CardContent,
+CardDescription,
+CardHeader,
+CardTitle,
 } from "./ui/card";
 
 export default function AuthForm() {
@@ -20,15 +19,11 @@ export default function AuthForm() {
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [isVerifying, setIsVerifying] = useState(false);
+  const [, setIsVerifying] = useState(false);
 
-  const [formData, setFormData] = useState({
-    username: "",
-    password: "",
-  });
   const [showPassword, setShowPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [isLoading] = useState(false);
+  const [error] = useState("");
 
   // TODO: Implement check for authentication token and redirect to dashboard
 

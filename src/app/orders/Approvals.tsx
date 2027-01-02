@@ -1,11 +1,11 @@
 import { parseDbDate } from "@/lib/date";
-import { useState, useEffect } from "react";
-import { getPendingReceipts, approveReceipt, PurchaseReceipt, PurchaseReceiptItem } from "@/database/orders";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { useState,useEffect } from "react";
+import { getPendingReceipts,approveReceipt,PurchaseReceipt,PurchaseReceiptItem } from "@/database/orders";
+import { Card,CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
 import { useAppStore } from "@/lib/store";
-import { Loader2, CheckCircle2, ClipboardCheck } from "lucide-react";
+import { Loader2,CheckCircle2,ClipboardCheck } from "lucide-react";
 
 // Extended type for display
 interface ExtendedReceipt extends PurchaseReceipt {

@@ -57,7 +57,7 @@ export default function AddCustomerPage() {
     try {
       await createCustomer({
         name: data.name!,
-        email: data.email || null,
+        email: (data.email || null) as string,
         phone: data.phone!,
         address: data.address!,
       })
