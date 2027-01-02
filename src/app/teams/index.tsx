@@ -1,41 +1,38 @@
-import { useEffect, useState } from "react"
+import { useEffect,useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import * as z from "zod"
 import { toast } from "@/hooks/use-toast"
 import { Button } from "@/components/ui/button"
 import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
+Form,
+FormControl,
+FormField,
+FormItem,
+FormLabel,
+FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from "@/components/ui/select"
+import { Card,CardContent,CardDescription,CardHeader,CardTitle } from "@/components/ui/card"
+import { Table,TableBody,TableCell,TableHead,TableHeader,TableRow } from "@/components/ui/table"
 import { Switch } from "@/components/ui/switch"
-import { create, getUsers, toggleActive, update } from "@/database/user"
-import { TUser, UserRole } from "@/types/database"
+import { create,getUsers,toggleActive,update } from "@/database/user"
+import { TUser,UserRole } from "@/types/database"
 import { useAppStore } from "@/lib/store"
-import { motion, AnimatePresence } from "framer-motion"
+import { motion,AnimatePresence } from "framer-motion"
 import {
-  Users,
-  UserPlus,
-  UserCog,
-  Shield,
-  Phone,
-  User,
-  Lock,
-  CheckCircle2,
-  XCircle,
-  Search,
-  ChevronRight,
-  ShieldCheck,
-  ShieldAlert,
-  Contact2
+Users,
+UserPlus,
+UserCog,
+Shield,
+Phone,
+User,
+Lock,Search,
+ChevronRight,
+ShieldCheck,
+ShieldAlert,
+Contact2
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 
@@ -111,7 +108,7 @@ export default function TeamMembersPage() {
     } catch (err: any) {
       toast({
         title: "Registration Fault",
-        description: err.includes("UNIQUE") ? "Identity already exists in system." : "Process synchronization failed.",
+        description: err instanceof Error ? err.message : String(err),
         variant: "destructive"
       })
     } finally {

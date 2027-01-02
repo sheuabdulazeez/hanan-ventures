@@ -35,29 +35,32 @@ export async function createSupplier(supplier: Omit<Supplier, 'id' | 'created_at
     }
 }
 
-export async function deleteSupplier(id: string) {
+/** Purchase orders and payments recorded against a supplier. */
+export async function getSupplierHistory(supplierId: string) {
     const db = await initDatabase();
-    await db.execute('DELETE FROM suppliers WHERE id = $1', [id]);
-}
-
-export async function getSupplierPurchaseOrderCount(supplierId: string) {
-    const db = await initDatabase();
-    const result = await db.selectOne<{ count: number }>(
-        'SELECT COUNT(*) as count FROM purchase_orders WHERE supplier_id = $1',
+    const result = await db.selectOne<{ orders: number; payments: number }>(
+        `SELECT
+            (SELECT COUNT(*) FROM purchase_orders WHERE supplier_id = $1) as orders,
+            (SELECT COUNT(*) FROM supplier_payments WHERE supplier_id = $1) as payments`,
         [supplierId]
     );
-    return Number(result?.count || 0);
+    return { orders: Number(result?.orders || 0), payments: Number(result?.payments || 0) };
 }
 
-export async function deleteSupplierWithOrders(id: string) {
+/**
+ * Only a supplier with no history can be removed. Their orders, balances and
+ * payments are financial records, and the foreign keys would cascade to them.
+ * The check is part of the DELETE so nothing can be added in between.
+ */
+export async function deleteSupplier(id: string) {
     const db = await initDatabase();
-    try {
-        await db.beginTransaction();
-        await db.executeQuery('DELETE FROM purchase_orders WHERE supplier_id = $1', [id]);
-        await db.executeQuery('DELETE FROM suppliers WHERE id = $1', [id]);
-        await db.commit();
-    } catch (error) {
-        try { await db.rollback(); } catch { }
-        throw error;
+    const result = await db.execute(
+        `DELETE FROM suppliers WHERE id = $1
+           AND NOT EXISTS (SELECT 1 FROM purchase_orders WHERE supplier_id = $1)
+           AND NOT EXISTS (SELECT 1 FROM supplier_payments WHERE supplier_id = $1)`,
+        [id]
+    );
+    if (!result.rowsAffected) {
+        throw new Error("This supplier has orders or payments and can't be deleted.");
     }
 }

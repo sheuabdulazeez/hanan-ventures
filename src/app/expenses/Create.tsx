@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { format } from "date-fns";
 import {
     ArrowLeft,
     Save,
@@ -65,7 +66,7 @@ export default function CreateExpense() {
             expense_type: "",
             payment_method: "cash",
             bank_name: "",
-            expense_date: new Date().toISOString().split('T')[0],
+            expense_date: format(new Date(), "yyyy-MM-dd"),
         },
     });
 

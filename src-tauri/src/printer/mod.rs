@@ -93,33 +93,40 @@ impl PDFPrinter {
         pdf_bytes: &[u8],
         pixel_width: usize,
     ) -> Result<Vec<u8>, String> {
-        let path = self.pdfium_path()?;
+        Self::render_escpos(self.pdfium_path()?, pdf_bytes, pixel_width)
+    }
+
+    fn render_escpos(
+        library: PathBuf,
+        pdf_bytes: &[u8],
+        pixel_width: usize,
+    ) -> Result<Vec<u8>, String> {
         let pdfium =
-            Pdfium::new(Pdfium::bind_to_library(path).map_err(|e: PdfiumError| e.to_string())?);
+            Pdfium::new(Pdfium::bind_to_library(library).map_err(|e: PdfiumError| e.to_string())?);
 
         let doc = pdfium
             .load_pdf_from_byte_slice(pdf_bytes, None)
             .map_err(|e: PdfiumError| e.to_string())?;
 
-        let page = doc.pages().get(0).map_err(|e: PdfiumError| e.to_string())?;
-
-        let render = page
-            .render_with_config(
-                &PdfRenderConfig::new()
-                    .set_target_width(pixel_width as i32)
-                    .render_form_data(false),
-            )
-            .map_err(|e: PdfiumError| e.to_string())?;
-
-        let image = render.as_image();
-
-        let mono = Self::to_monochrome(image);
-        let (width_bytes, height, data) = Self::pack_bitmap(&mono);
-
         let mut escpos = EscPos::new();
         escpos.init();
         escpos.align(1);
-        escpos.raster_image(width_bytes, height, &data);
+
+        // Every page goes out as its own raster block, with a single cut at the end.
+        for page in doc.pages().iter() {
+            let render = page
+                .render_with_config(
+                    &PdfRenderConfig::new()
+                        .set_target_width(pixel_width as i32)
+                        .render_form_data(false),
+                )
+                .map_err(|e: PdfiumError| e.to_string())?;
+
+            let mono = Self::to_monochrome(render.as_image());
+            let (width_bytes, height, data) = Self::pack_bitmap(&mono);
+            escpos.raster_image(width_bytes, height, &data);
+        }
+
         escpos.feed(3);
         escpos.cut();
 
@@ -166,6 +173,36 @@ impl PDFPrinter {
         }
 
         Ok(pdfium_path)
+    }
+}
+
+#[cfg(all(test, target_os = "macos"))]
+mod tests {
+    use super::*;
+
+    /// A minimal PDF with `pages` small blank pages.
+    fn pdf(pages: usize) -> Vec<u8> {
+        let kids: String = (0..pages).map(|i| format!("{} 0 R ", i + 3)).collect();
+        let mut out = format!(
+            "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[{kids}]/Count {pages}>>endobj\n"
+        );
+        for i in 0..pages {
+            out.push_str(&format!(
+                "{} 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 100 100]>>endobj\n",
+                i + 3
+            ));
+        }
+        out.push_str("trailer<</Root 1 0 R>>\n%%EOF");
+        out.into_bytes()
+    }
+
+    #[test]
+    fn every_page_is_printed_with_one_cut() {
+        let library = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("binaries/libpdfium.dylib");
+        let data = PDFPrinter::render_escpos(library, &pdf(3), 576).unwrap();
+        let count = |needle: &[u8]| data.windows(needle.len()).filter(|w| *w == needle).count();
+        assert_eq!(count(&[0x1D, 0x76, 0x30, 0x00]), 3, "one raster block per page");
+        assert_eq!(count(&[0x1D, 0x56, 0x00]), 1, "a single cut at the end");
     }
 }
 

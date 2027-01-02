@@ -1,18 +1,19 @@
-import { useState, useEffect } from "react";
+import { parseDbDate } from "@/lib/date";
+import { useState,useEffect } from "react";
 import { useAppStore } from "@/lib/store";
-import { getPurchaseOrders, createPurchaseReceipt, PurchaseOrder } from "@/database/orders";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import { getPurchaseOrders,createPurchaseReceipt,PurchaseOrder } from "@/database/orders";
+import { Card,CardContent,CardHeader,CardTitle,CardDescription,CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from "@/components/ui/select";
 import { toast } from "@/hooks/use-toast";
-import { Loader2, PackageCheck, Truck } from "lucide-react";
+import { Loader2,PackageCheck,Truck } from "lucide-react";
 import { getPurchaseOrderById } from "@/database/orders";
 
 export default function ReceivePO({ onUpdate }: { onUpdate?: () => void }) {
     const { auth: { user } } = useAppStore();
-    const [loading, setLoading] = useState(false);
+    const [, setLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [pendingPOs, setPendingPOs] = useState<PurchaseOrder[]>([]);
     const [selectedPOId, setSelectedPOId] = useState<string>("");
@@ -151,7 +152,7 @@ export default function ReceivePO({ onUpdate }: { onUpdate?: () => void }) {
                             <SelectContent>
                                 {pendingPOs.map(po => (
                                     <SelectItem key={po.id} value={po.id}>
-                                        #{po.id.slice(-8).toUpperCase()} - {po.supplier_name} - {new Date(po.order_date).toLocaleDateString()}
+                                        #{po.id.slice(-8).toUpperCase()} - {po.supplier_name} - {parseDbDate(po.order_date).toLocaleDateString()}
                                     </SelectItem>
                                 ))}
                                 {pendingPOs.length === 0 && <div className="p-2 text-sm text-slate-500 text-center">No pending orders found.</div>}
@@ -164,7 +165,7 @@ export default function ReceivePO({ onUpdate }: { onUpdate?: () => void }) {
                             <div className="bg-slate-50 p-4 border-b border-slate-100 flex justify-between items-center">
                                 <div>
                                     <h3 className="font-bold text-slate-900">{selectedPO.supplier_name}</h3>
-                                    <p className="text-xs text-slate-500">Ordered on {new Date(selectedPO.order_date).toLocaleDateString()}</p>
+                                    <p className="text-xs text-slate-500">Ordered on {parseDbDate(selectedPO.order_date).toLocaleDateString()}</p>
                                 </div>
                                 <Badge variant="outline" className="uppercase bg-white">
                                     {selectedPO.status.replace('_', ' ')}

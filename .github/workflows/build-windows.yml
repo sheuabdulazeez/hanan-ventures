@@ -29,15 +29,16 @@ jobs:
       - name: Install frontend dependencies
         run: bun install
 
-      # Publishes the installers to a rolling "windows-latest" GitHub Release,
-      # which is publicly downloadable (the repo must be public).
+      # Each build gets its own public GitHub Release and tag, so the date shows
+      # which build it is and older installers stay downloadable.
+      # __VERSION__ is the version in src-tauri/tauri.conf.json.
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: windows-latest
-          releaseName: "POS System – latest Windows build"
-          releaseBody: "Automatic Windows build of the latest commit on main. Download the .exe (NSIS) or .msi installer below."
+          tagName: windows-v__VERSION__-build.${{ github.run_number }}
+          releaseName: "POS System – Windows v__VERSION__ (build ${{ github.run_number }})"
+          releaseBody: "Automatic Windows build of commit ${{ github.sha }}. Download the .exe (NSIS) or .msi installer below."
           releaseDraft: false
           prerelease: false
 

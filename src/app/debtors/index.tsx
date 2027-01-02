@@ -1,64 +1,63 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { parseDbDate } from "@/lib/date";
+import { useEffect,useState } from "react";
 import { format } from "date-fns";
-import { motion, AnimatePresence } from "framer-motion";
-import { Card, CardContent, CardHeader, CardTitle } from "@components/ui/card";
+import { motion,AnimatePresence } from "framer-motion";
+import { Card,CardContent,CardHeader,CardTitle } from "@components/ui/card";
 import { Input } from "@components/ui/input";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
+Table,
+TableBody,
+TableCell,
+TableHead,
+TableHeader,
+TableRow,
 } from "@components/ui/table";
 import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
+DropdownMenu,
+DropdownMenuCheckboxItem,
+DropdownMenuContent,
+DropdownMenuTrigger,
 } from "@components/ui/dropdown-menu";
 import { Button } from "@components/ui/button";
 import { Badge } from "@components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@components/ui/avatar";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@components/ui/tabs";
+import { Avatar,AvatarFallback } from "@components/ui/avatar";
+import { Tabs,TabsContent,TabsList,TabsTrigger } from "@components/ui/tabs";
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
+Sheet,
+SheetContent,
+SheetDescription,
+SheetHeader,
+SheetTitle,
 } from "@components/ui/sheet";
 import { ScrollArea } from "@components/ui/scroll-area";
-import { ChevronDown, Search, ArrowUpDown, AlertTriangle, Users, DollarSign, Clock, TrendingUp, Filter, Calendar, Eye, CreditCard, Plus, CheckCircle2 } from "lucide-react";
+import { ChevronDown,Search,ArrowUpDown,AlertTriangle,Users,DollarSign,Clock,TrendingUp,Filter,Calendar,Eye,CreditCard,Plus,CheckCircle2 } from "lucide-react";
 import {
-  Bar,
-  BarChart,
-  ResponsiveContainer,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-  Legend,
+Bar,
+BarChart,
+ResponsiveContainer,
+XAxis,
+YAxis,
+Tooltip
 } from "recharts";
-import { getDebtors, getDebtorPayments, getCustomerOpenDebts } from "@/database/debtors";
-import { TDebtor, TDebtorPayment, TDebtorSale } from "@/types/database";
+import { getDebtors,getDebtorPayments,getCustomerOpenDebts } from "@/database/debtors";
+import { TDebtor,TDebtorPayment,TDebtorSale } from "@/types/database";
 
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
+Dialog,
+DialogContent,
+DialogHeader,
+DialogTitle,
+DialogDescription,
 } from "@components/ui/dialog";
 import { Label } from "@components/ui/label";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+Select,
+SelectContent,
+SelectItem,
+SelectTrigger,
+SelectValue,
 } from "@components/ui/select";
 import { recordDebtPayment } from "@/database/debtors";
 import { useToast } from "@/hooks/use-toast";
@@ -77,15 +76,6 @@ const YAxisAny = YAxis as any;
 const TooltipAny = Tooltip as any;
 const ResponsiveContainerAny = ResponsiveContainer as any;
 
-// Mock data for debtor details
-const mockDebtorDetails = {
-  salesHistory: [
-    { id: "1", date: "2025-01-01", amount: 100 },
-    { id: "2", date: "2025-01-15", amount: 150 },
-    { id: "3", date: "2025-02-01", amount: 200 },
-  ],
-};
-
 export default function DebtorsPage() {
   const { auth } = useAppStore()
   const [searchTerm, setSearchTerm] = useState("");
@@ -96,7 +86,7 @@ export default function DebtorsPage() {
   const [debtors, setDebtors] = useState<TDebtor[]>([]);
   const [debtorPayments, setDebtorPayments] = useState<TDebtorPayment[]>([]);
   const [debtorSales, setDebtorSales] = useState<TDebtorSale[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [, setIsLoading] = useState(true);
   const [showPaymentDialog, setShowPaymentDialog] = useState(false);
   const [paymentAmount, setPaymentAmount] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<
@@ -165,7 +155,7 @@ export default function DebtorsPage() {
         payment_method: paymentMethod,
         bank_name: bankName,
         payment_date: new Date().toISOString(),
-        employee_id: auth?.user?.id,
+        employee_id: auth.user!.id,
       });
 
       // Refresh debtors, payments and the customer's open sales
@@ -217,21 +207,21 @@ export default function DebtorsPage() {
   const sortedDebtors = [...debtors].sort((a, b) => {
     if (sortKey === "name") {
       return sortOrder === "asc"
-        ? a.customer_name.localeCompare(b.customer_name)
-        : b.customer_name.localeCompare(a.customer_name);
+        ? (a.customer_name ?? "").localeCompare(b.customer_name ?? "")
+        : (b.customer_name ?? "").localeCompare(a.customer_name ?? "");
     } else if (sortKey === "amount") {
       return sortOrder === "asc"
         ? a.amount_owed - b.amount_owed
         : b.amount_owed - a.amount_owed;
     } else {
       return sortOrder === "asc"
-        ? new Date(a.due_date).getTime() - new Date(b.due_date).getTime()
-        : new Date(b.due_date).getTime() - new Date(a.due_date).getTime();
+        ? parseDbDate(a.due_date).getTime() - parseDbDate(b.due_date).getTime()
+        : parseDbDate(b.due_date).getTime() - parseDbDate(a.due_date).getTime();
     }
   });
 
   const filteredDebtors = sortedDebtors.filter((debtor) =>
-    debtor.customer_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (debtor.customer_name ?? "").toLowerCase().includes(searchTerm.toLowerCase()) ||
     debtor.customer_id.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
@@ -497,11 +487,8 @@ export default function DebtorsPage() {
                               <TableCell className="py-4">
                                 <div className="flex items-center space-x-4">
                                   <Avatar className="h-10 w-10 border border-slate-200">
-                                    <AvatarImage
-                                      src={`https://api.dicebear.com/6.x/initials/svg?seed=${debtor.customer_name}`}
-                                    />
                                     <AvatarFallback className="bg-slate-100 text-slate-600 font-bold text-xs">
-                                      {debtor.customer_name
+                                      {(debtor.customer_name ?? "")
                                         .split(" ")
                                         .map((n) => n[0])
                                         .join("")}
@@ -528,11 +515,11 @@ export default function DebtorsPage() {
                               </TableCell>
                               <TableCell className="py-4">
                                 <div className="font-bold text-slate-700 text-sm">
-                                  {format(new Date(debtor.due_date), "MMM dd, yyyy")}
+                                  {format(parseDbDate(debtor.due_date), "MMM dd, yyyy")}
                                 </div>
-                                <div className={`text-[10px] font-black uppercase mt-1 flex items-center ${new Date(debtor.due_date) < new Date() ? 'text-red-600' : 'text-slate-400'}`}>
+                                <div className={`text-[10px] font-black uppercase mt-1 flex items-center ${parseDbDate(debtor.due_date) < new Date() ? 'text-red-600' : 'text-slate-400'}`}>
                                   <Clock className="mr-1 h-3 w-3" />
-                                  {new Date(debtor.due_date) < new Date() ? "Overdue" : "Pending"}
+                                  {parseDbDate(debtor.due_date) < new Date() ? "Overdue" : "Pending"}
                                 </div>
                               </TableCell>
                               <TableCell className="py-4">
@@ -699,11 +686,8 @@ export default function DebtorsPage() {
                       <CardContent className="p-6">
                         <div className="flex items-center space-x-4">
                           <Avatar className="w-16 h-16 border-2 border-slate-100">
-                            <AvatarImage
-                              src={`https://api.dicebear.com/6.x/initials/svg?seed=${selectedDebtor.customer_name}`}
-                            />
                             <AvatarFallback className="bg-slate-100 text-slate-900 text-lg font-black">
-                              {selectedDebtor.customer_name.split(" ").map((n) => n[0]).join("")}
+                              {(selectedDebtor.customer_name ?? "").split(" ").map((n) => n[0]).join("")}
                             </AvatarFallback>
                           </Avatar>
                           <div className="flex-1">
@@ -748,7 +732,7 @@ export default function DebtorsPage() {
                             Due Date
                           </p>
                           <p className="text-xl font-black text-slate-900">
-                            {format(new Date(selectedDebtor.due_date), "MMM dd")}
+                            {format(parseDbDate(selectedDebtor.due_date), "MMM dd")}
                           </p>
                         </CardContent>
                       </Card>
@@ -787,11 +771,11 @@ export default function DebtorsPage() {
                                 <TableRow key={sale.id} className="border-b border-slate-50 hover:bg-slate-50/50">
                                   <TableCell className="text-xs font-bold text-slate-700 px-4">
                                     <div>#{sale.sale_id.substring(0, 8)}</div>
-                                    <div className="text-[10px] text-slate-400 font-medium">{format(new Date(sale.sale_date.replace(" ", "T") + "Z"), "MMM dd, yyyy")}</div>
+                                    <div className="text-[10px] text-slate-400 font-medium">{format(parseDbDate(sale.sale_date), "MMM dd, yyyy")}</div>
                                   </TableCell>
                                   <TableCell className="text-xs font-bold text-slate-500">₦{sale.original_amount.toLocaleString()}</TableCell>
                                   <TableCell className="text-xs font-black text-red-600">₦{sale.amount_owed.toLocaleString()}</TableCell>
-                                  <TableCell className="text-xs font-bold text-slate-500 px-4 text-right">{sale.due_date ? format(new Date(sale.due_date.replace(" ", "T") + "Z"), "MMM dd") : "-"}</TableCell>
+                                  <TableCell className="text-xs font-bold text-slate-500 px-4 text-right">{sale.due_date ? format(parseDbDate(sale.due_date), "MMM dd") : "-"}</TableCell>
                                 </TableRow>
                               ))}
                             </TableBody>
@@ -821,10 +805,10 @@ export default function DebtorsPage() {
                               </TableRow>
                             </TableHeader>
                             <TableBody>
-                              {debtorPayments.sort((a, b) => new Date(b.payment_date).getTime() - new Date(a.payment_date).getTime()).map((payment) => (
+                              {debtorPayments.sort((a, b) => parseDbDate(b.payment_date).getTime() - parseDbDate(a.payment_date).getTime()).map((payment) => (
                                 <TableRow key={payment.id} className="border-b border-slate-50 hover:bg-slate-50/50">
                                   <TableCell className="text-xs font-bold text-slate-700 px-4">
-                                    {format(new Date(payment.payment_date), "MMM dd")}
+                                    {format(parseDbDate(payment.payment_date), "MMM dd")}
                                   </TableCell>
                                   <TableCell className="text-xs font-black text-emerald-600">
                                     ₦{payment.amount_paid.toFixed(2)}

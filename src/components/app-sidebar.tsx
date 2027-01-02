@@ -1,42 +1,32 @@
 import * as React from "react";
 import {
-  AudioWaveform,
-  Boxes,
-  ChevronDown,
-  FileText,
-  LayoutDashboard,
-  PieChart,
-  Plus,
-  Receipt,
-  Scale,
-  Settings,
-  ShieldCheck,
-  ShoppingCart,
-  ClipboardList,
-  TrendingUp,
-  Truck,
-  Users,
-  UsersRound,
-  Wallet,
+AudioWaveform,
+Boxes,
+ChevronDown,
+FileText,
+LayoutDashboard,Plus,
+Receipt,Settings,ShoppingCart,
+ClipboardList,
+TrendingUp,
+Truck,
+Users,
+UsersRound,
+Wallet
 } from "lucide-react";
 
 import { NavMain } from "./nav-main";
 import { NavUser } from "./nav-user";
 import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarRail,
+Sidebar,
+SidebarContent,
+SidebarFooter,
+SidebarHeader,SidebarMenuButton,SidebarRail
 } from "./ui/sidebar";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
+DropdownMenu,
+DropdownMenuContent,
+DropdownMenuItem,
+DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
 import { Link } from "react-router";
 import { useAppStore } from "@/lib/store";

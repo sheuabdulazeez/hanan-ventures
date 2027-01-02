@@ -1,23 +1,22 @@
 import { useState } from "react";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
+Dialog,
+DialogContent,
+DialogHeader,
+DialogTitle,
 } from "../components/ui/dialog";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import { Button } from "../components/ui/button";
-import { Textarea } from "../components/ui/textarea";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+Select,
+SelectContent,
+SelectItem,
+SelectTrigger,
+SelectValue,
 } from "../components/ui/select";
 import { SALE_Sale } from "@/types/sales";
-import { PaymentMethod, TSalePayment } from "@/types/database";
+import { PaymentMethod,TSalePayment } from "@/types/database";
 import { formatAmount } from "@/lib/utils";
 
 interface PaymentModalProps {
@@ -50,7 +49,7 @@ export function PaymentModal({
 }: PaymentModalProps) {
   const [payments, setPayments] = useState<PaymentItem[]>([]);
   const [paymentDetails, setPaymentDetails] = useState<PaymentDetails>({
-    saleId: sale.id,
+    saleId: sale.id!,
     receivedAmount: 0,
     payingAmount: sale.total,
     changeReturn: -(sale.total - (sale.discount || 0)),

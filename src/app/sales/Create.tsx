@@ -1,46 +1,56 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState,useEffect,useRef } from "react";
 import { CustomerSelect } from "@components/CustomerSelect";
 import { Button } from "@components/ui/button";
 import { Input } from "@components/ui/input";
 import { Label } from "@components/ui/label";
 import { toast } from "@/hooks/use-toast";
-import { ActiveSale, SALE_SaleItem } from "@/types/sales";
+import { ActiveSale,SALE_SaleItem } from "@/types/sales";
 import {
-  Loader2,
-  ShoppingCart,
-  Trash2,
-  Pause,
-  Play,
-  X,
-  Plus,
-  Search,
-  Minus,
-  DollarSign,
-  CreditCard,
-  Smartphone,
-  Package,
+Loader2,
+ShoppingCart,
+Trash2,
+Pause,
+Play,
+X,
+Plus,
+Search,
+Minus,
+DollarSign,
+CreditCard,
+Smartphone
 } from "lucide-react";
 import { PaymentDetails } from "@components/SalesPaymentModal";
 import { InvoiceModal } from "@components/InvoiceModal";
 import { ScrollArea } from "@components/ui/scroll-area";
 import { Badge } from "@components/ui/badge";
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
+Sheet,
+SheetContent,
+SheetDescription,
+SheetHeader,
+SheetTitle,
+SheetTrigger,
 } from "@components/ui/sheet";
-import { PaymentMethod, TCustomer, TProduct, TSale } from "@/types/database";
+import { PaymentMethod,TCustomer,TProduct,TSale,UserRole } from "@/types/database";
 import { getProducts } from "@/database/products";
-import { createCustomer, ensureWalkInCustomer, getCustomers } from "@/database/customers";
+import { createCustomer,ensureWalkInCustomer,getCustomers } from "@/database/customers";
 import { createSale } from "@/database/sales";
+import { addDays,format } from "date-fns";
+import {
+AlertDialog,
+AlertDialogAction,
+AlertDialogCancel,
+AlertDialogContent,
+AlertDialogDescription,
+AlertDialogFooter,
+AlertDialogHeader,
+AlertDialogTitle,
+} from "@components/ui/alert-dialog";
 import { round2 } from "@/database";
 import { useAppStore } from "@/lib/store";
-import { randomString, cn } from "@/lib/utils";
+import { randomString,cn } from "@/lib/utils";
 
 // --- POS Integration Types ---
 type CommonUnit = {
@@ -71,33 +81,29 @@ type Product = TProduct & {
   base_unit?: string; // Add this explicitly to satisfy compiler if missing from TProduct
 };
 
-const CATEGORIES = [
-  { id: "FLOUR", name: "Flour", icon: "🌾", color: "bg-green-200" },
-  { id: "DRINKS", name: "Drinks", icon: "🥤", color: "bg-purple-200" },
-  { id: "GRAINS", name: "Grains", icon: "🌾", color: "bg-blue-200" },
-  { id: "DAIRY", name: "Dairy", icon: "🥛", color: "bg-yellow-200" },
-  { id: "SNACKS", name: "Snacks", icon: "🍿", color: "bg-pink-200" },
-  { id: "SPICES", name: "Spices", icon: "🌶️", color: "bg-red-200" }
-];
-
 export default function CreateSales() {
   const { auth, activeSales, addActiveSale, updateActiveSale, removeActiveSale } = useAppStore();
   const submittingRef = useRef(false);
   const [customers, setCustomers] = useState<TCustomer[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
-  const [currentSaleId, setCurrentSaleId] = useState<string | null>(() => activeSales.find(s => s.status === "active")?.id);
+  const [currentSaleId, setCurrentSaleId] = useState<string | null>(() => activeSales.find(s => s.status === "active")?.id ?? null);
   const [isLoading, setIsLoading] = useState(false);
-  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [, setShowPaymentModal] = useState(false);
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
   const [paymentDetails, setPaymentDetails] = useState<PaymentDetails & { sale: TSale & { items: SALE_SaleItem[] } } | null>(
     null
   );
 
+  // Set while asking the cashier to confirm that the unpaid part becomes a debt.
+  const [debtToConfirm, setDebtToConfirm] = useState<number | null>(null);
+  const isCashier = auth.user?.role === UserRole.cashier;
+
   // POS specific UI state
   const [isCheckout, setIsCheckout] = useState(false);
   const [payments, setPayments] = useState<{ method: string; amount: number }[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
+  // The category buttons are commented out below, so this stays "ALL".
+  const [selectedCategory] = useState<string>("ALL");
 
   useEffect(() => {
     ensureWalkInCustomer().finally(() => {
@@ -137,12 +143,6 @@ export default function CreateSales() {
   const getPrimaryUnit = (product: Product): ProductUnit | undefined => {
     if (!product.product_units || product.product_units.length === 0) return undefined;
     return product.product_units.find(pu => pu.is_primary) || product.product_units[0];
-  };
-
-  const getPriceForUnit = (product: Product, unitId: string | undefined): number => {
-    if (!unitId) return product.selling_price;
-    const productUnit = getProductUnit(product, unitId);
-    return productUnit ? productUnit.selling_price : product.selling_price;
   };
 
   const addPayment = (method: string) => {
@@ -226,7 +226,7 @@ export default function CreateSales() {
     );
 
     if (existingItem) {
-      const newQuantity = existingItem.quantity + 1;
+      const newQuantity = existingItem.quantity! + 1;
       if (newQuantity > availableStock) {
         toast({
           title: "Not enough stock",
@@ -288,12 +288,8 @@ export default function CreateSales() {
     if (quantity < 0) quantity = 0;
 
     updatedItems[index].quantity = quantity;
-    updatedItems[index].total_price = round2(quantity * item.unit_price);
+    updatedItems[index].total_price = round2(quantity * item.unit_price!);
     updateCurrentSale({ items: updatedItems });
-  };
-
-  const handleUpdateQuantity = (index: number, quantity: number) => {
-    updateQuantity(index, quantity);
   };
 
   const handleUpdatePrice = (index: number, price: number) => {
@@ -303,7 +299,7 @@ export default function CreateSales() {
     const updatedItems = [...currentSale.items];
     if (!(price >= 0)) price = 0;
     updatedItems[index].unit_price = price;
-    updatedItems[index].total_price = round2(updatedItems[index].quantity * price);
+    updatedItems[index].total_price = round2(updatedItems[index].quantity! * price);
     updateCurrentSale({ items: updatedItems });
   };
 
@@ -317,7 +313,7 @@ export default function CreateSales() {
 
   const calculateTotal = (sale: ActiveSale) => {
     return round2(
-      sale.items.reduce((total, item) => total + item.quantity * item.unit_price, 0)
+      sale.items.reduce((total, item) => total + item.quantity! * item.unit_price!, 0)
     );
   };
 
@@ -374,7 +370,7 @@ export default function CreateSales() {
       // Prepare sale data
       const saleData: Omit<TSale, "id" | "created_at" | "updated_at"> = {
         customer_id: currentSale.customer.id,
-        employee_id: auth.user.id,
+        employee_id: auth.user!.id,
         total_amount: currentSale.total,
         discount: 0,
         total_cost: saleItems.reduce((total, item) => total + (item.base_quantity * (item.cost_price_at_sale || 0)), 0),
@@ -398,7 +394,7 @@ export default function CreateSales() {
           id: saleId,
           total_amount: currentSale.total,
           discount: 0,
-          employee_id: auth.user.id,
+          employee_id: auth.user!.id,
           payments: finalPayments,
           sale_date: new Date().toISOString(),
           customer_id: currentSale.customer.id,
@@ -414,6 +410,11 @@ export default function CreateSales() {
           }))
         }
       });
+
+      // Show what is left on the shelf after this sale.
+      getProducts()
+        .then((latest) => setProducts(latest as unknown as Product[]))
+        .catch((error) => console.error("Failed to refresh stock:", error));
 
       setIsCheckout(false);
       setPayments([]);
@@ -434,13 +435,49 @@ export default function CreateSales() {
       console.error("Failed to complete sale:", error);
       toast({
         title: "Error",
-        description: error instanceof Error ? error.message : "Failed to complete sale. Please try again.",
+        // The backend rejects with a plain string.
+        description: error instanceof Error ? error.message : typeof error === "string" ? error : "Failed to complete sale. Please try again.",
         variant: "destructive",
       });
     } finally {
       submittingRef.current = false;
       setIsLoading(false);
     }
+  };
+
+  const submitSale = () =>
+    handlePaymentSubmit({
+      payments: payments.map(p => ({
+        payment_method: (p.method === 'transfer' ? 'transfer' : p.method === 'pos' ? 'pos' : 'cash') as PaymentMethod,
+        amount: p.amount,
+      }))
+    } as any);
+
+  // Returns why this cart can't be sold, or null if it can.
+  const cartProblem = (sale: ActiveSale) => {
+    for (const item of sale.items as any[]) {
+      if (!(item.quantity > 0)) return `${item.product.name} has no quantity.`;
+      if (!isCashier) continue;
+      const product = products.find((p) => p.id === item.product.id) ?? item.product;
+      const conversion = getProductUnit(product, item.unit_used)?.conversion_to_base || 1;
+      const floor = item.quantity * conversion * (Number(product.cost_price) || 0);
+      if (!(item.unit_price > 0) || round2(item.quantity * item.unit_price) + 0.005 < floor) {
+        return `${item.product.name} is priced below the minimum. Ask a manager to complete this sale.`;
+      }
+    }
+    return null;
+  };
+
+  const completeSale = () => {
+    const sale = getCurrentSale();
+    if (!sale?.customer) return;
+    const owed = round2(sale.total - payments.reduce((s, p) => s + p.amount, 0));
+    if (owed <= 0) return submitSale();
+    if (sale.customer.id === "WALK-IN") {
+      toast({ title: "Payment incomplete", description: "A walk-in customer must pay the full amount.", variant: "destructive" });
+      return;
+    }
+    setDebtToConfirm(owed);
   };
 
   const resumeSale = async (id: string) => {
@@ -465,9 +502,9 @@ export default function CreateSales() {
   };
 
   const updateCurrentSale = async (updates: Partial<ActiveSale>) => {
-    await updateActiveSale(currentSaleId, {
+    await updateActiveSale(currentSaleId!, {
       ...updates,
-      total: calculateTotal({ ...currentSale, ...updates }),
+      total: calculateTotal({ ...currentSale, ...updates } as ActiveSale),
     });
   };
 
@@ -684,7 +721,7 @@ export default function CreateSales() {
               <div className="customer-select-pos">
                 <CustomerSelect
                   customers={customers}
-                  selectedCustomer={currentSale?.customer}
+                  selectedCustomer={currentSale?.customer ?? null}
                   onSelect={(customer) => updateCurrentSale({ customer })}
                   onAddNew={handleAddCustomer}
                 />
@@ -721,11 +758,11 @@ export default function CreateSales() {
                           <span>/ {(item as any).unit_info?.abbrev || 'pc'}</span>
                         </div>
                       </div>
-                      <span className="text-xs font-black text-slate-900">{formatCurrency(item.total_price)}</span>
+                      <span className="text-xs font-black text-slate-900">{formatCurrency(item.total_price!)}</span>
                     </div>
                     <div className="flex items-center justify-between pl-1">
                       <div className="flex items-center bg-white rounded-lg border border-slate-200 h-8 w-24">
-                        <button className="px-2 h-full text-slate-400 hover:text-slate-600 flex-shrink-0" onClick={() => updateQuantity(index, Math.max(0, item.quantity - 1))}>
+                        <button className="px-2 h-full text-slate-400 hover:text-slate-600 flex-shrink-0" onClick={() => updateQuantity(index, Math.max(0, item.quantity! - 1))}>
                           <Minus className="w-3 h-3" />
                         </button>
                         <input
@@ -737,7 +774,7 @@ export default function CreateSales() {
                           className="flex-1 w-full text-center text-xs font-bold text-slate-700 bg-transparent outline-none appearance-none p-0"
                           onClick={(e) => (e.target as HTMLInputElement).select()}
                         />
-                        <button className="px-2 h-full text-slate-400 hover:text-slate-600 flex-shrink-0" onClick={() => updateQuantity(index, item.quantity + 1)}>
+                        <button className="px-2 h-full text-slate-400 hover:text-slate-600 flex-shrink-0" onClick={() => updateQuantity(index, item.quantity! + 1)}>
                           <Plus className="w-3 h-3" />
                         </button>
                       </div>
@@ -752,8 +789,10 @@ export default function CreateSales() {
           ) : (
             <div className="space-y-6 slide-in-bottom">
               <div className="p-4 bg-blue-50 border border-blue-100 rounded-2xl text-center">
-                <p className="text-[10px] font-black uppercase tracking-widest text-blue-500 mb-1">Balance Due</p>
-                <p className="text-3xl font-black text-slate-900">{formatCurrency(getTotal() - payments.reduce((s, p) => s + p.amount, 0))}</p>
+                <p className="text-[10px] font-black uppercase tracking-widest text-blue-500 mb-1">
+                  {payments.reduce((s, p) => s + p.amount, 0) > getTotal() ? "Change" : "Balance Due"}
+                </p>
+                <p className="text-3xl font-black text-slate-900">{formatCurrency(Math.abs(round2(getTotal() - payments.reduce((s, p) => s + p.amount, 0))))}</p>
               </div>
 
               <div className="space-y-3">
@@ -835,6 +874,11 @@ export default function CreateSales() {
                         toast({ title: "Error", description: "Cart is empty", variant: "destructive" });
                         return;
                       }
+                      const problem = cartProblem(currentSale);
+                      if (problem) {
+                        toast({ title: "Check the cart", description: problem, variant: "destructive" });
+                        return;
+                      }
                       setIsCheckout(true);
                     }}
                   >
@@ -844,12 +888,7 @@ export default function CreateSales() {
               ) : (
                 <Button
                   className="col-span-4 bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase tracking-widest text-sm h-14 shadow-lg shadow-emerald-200"
-                  onClick={() => handlePaymentSubmit({
-                    payments: payments.map(p => ({
-                      payment_method: (p.method === 'transfer' ? 'transfer' : p.method === 'pos' ? 'pos' : 'cash') as PaymentMethod,
-                      amount: p.amount,
-                    }))
-                  } as any)}
+                  onClick={completeSale}
                   disabled={isLoading}
                 >
                   {isLoading ? <Loader2 className="animate-spin" /> : 'Complete Sale'}
@@ -860,6 +899,21 @@ export default function CreateSales() {
         </div>
       </div>
 
+      <AlertDialog open={debtToConfirm !== null} onOpenChange={(open) => !open && setDebtToConfirm(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Record {formatCurrency(debtToConfirm ?? 0)} as debt?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {currentSale?.customer?.name} has not paid the full amount. The balance will be due on {format(addDays(new Date(), 7), "PPP")}.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Go back</AlertDialogCancel>
+            <AlertDialogAction onClick={submitSale}>Record debt</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {/* Keep the InvoiceModal for the final flow */}
       {showInvoiceModal && paymentDetails && paymentDetails.saleId && (
         <InvoiceModal
@@ -869,18 +923,18 @@ export default function CreateSales() {
             id: paymentDetails.saleId,
             total_amount: paymentDetails.sale.total_amount,
             discount: paymentDetails.sale.discount,
-            employee_id: auth.user.id,
+            employee_id: auth.user!.id,
             payments: paymentDetails.payments,
             created_at: new Date().toISOString(),
             customer_id: paymentDetails.sale.customer_id,
             customer_name: paymentDetails.sale.customer_name,
-            employee_name: auth.user.name,
+            employee_name: auth.user!.name,
           }}
           items={paymentDetails.sale.items.map((item) => ({
-            product_name: item.product.name,
-            quantity: item.quantity,
-            unit_price: item.unit_price,
-            total_price: item.total_price,
+            product_name: item.product.name!,
+            quantity: item.quantity!,
+            unit_price: item.unit_price!,
+            total_price: item.total_price!,
             unit_abbrev: (item as any).unit_info?.abbrev || 'pc',
           }))}
         />

@@ -1,14 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect,useState } from "react";
 import { format } from "date-fns";
 import { useAppStore } from "@/lib/store";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Card,CardContent,CardDescription,CardHeader,CardTitle } from "@/components/ui/card";
+import { Table,TableBody,TableCell,TableHead,TableHeader,TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Banknote, CreditCard, ArrowLeftRight, Package } from "lucide-react";
-import { getPaymentSummaryByDate, getProductSummaryByDate } from "@/database/cashier-summary";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Banknote,CreditCard,ArrowLeftRight,Package } from "lucide-react";
+import { getCashiers,getDebtCollectedByDate,getPaymentSummaryByDate,getProductSummaryByDate } from "@/database/cashier-summary";
+import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
-import { getUsers } from "@/database/user";
 
 export default function CashierSummaryPage() {
   const { auth: { user } } = useAppStore();
@@ -23,6 +22,7 @@ export default function CashierSummaryPage() {
     transfer: 0,
     total: 0,
   });
+  const [debtCollected, setDebtCollected] = useState(0);
   const [productSummary, setProductSummary] = useState<Array<{ product_name: string; unit_abbrev: string | null; quantity: number }>>([]);
 
   useEffect(() => {
@@ -35,10 +35,7 @@ export default function CashierSummaryPage() {
     async function loadCashiers() {
       if (!isAdmin) return;
       try {
-        const users = await getUsers();
-        const cashierList = users
-          .filter((u: any) => u.role === "sales" || u.role === "cashier")
-          .map((u: any) => ({ id: u.id, name: u.name }));
+        const cashierList = await getCashiers();
         setCashiers(cashierList);
         if (!selectedCashierId && cashierList.length > 0) {
           setSelectedCashierId(cashierList[0].id);
@@ -56,9 +53,10 @@ export default function CashierSummaryPage() {
       if (!cashierId) return;
       setIsLoading(true);
       try {
-        const [payments, products] = await Promise.all([
+        const [payments, products, collected] = await Promise.all([
           getPaymentSummaryByDate(cashierId, selectedDate),
           getProductSummaryByDate(cashierId, selectedDate),
+          getDebtCollectedByDate(cashierId, selectedDate),
         ]);
 
         const totals = { cash: 0, pos: 0, transfer: 0, total: 0 };
@@ -72,6 +70,7 @@ export default function CashierSummaryPage() {
 
         setPaymentSummary(totals);
         setProductSummary(products);
+        setDebtCollected(collected);
       } catch (error) {
         console.error("Failed to load cashier summary:", error);
       } finally {
@@ -176,6 +175,11 @@ export default function CashierSummaryPage() {
               </div>
               <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2">Total Received</p>
               <p className="text-2xl font-black text-white">₦{paymentSummary.total.toLocaleString()}</p>
+              {debtCollected > 0 && (
+                <p className="text-[10px] font-bold text-slate-400 mt-2">
+                  Includes ₦{debtCollected.toLocaleString()} collected on debts
+                </p>
+              )}
             </CardContent>
           </Card>
         </div>

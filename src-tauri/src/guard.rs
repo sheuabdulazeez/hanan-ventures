@@ -159,7 +159,18 @@ pub fn classify(query: &str) -> Verdict {
                     Verdict::NeedAdmin
                 }
                 ("customers" | "products" | "purchase_receipts", Op::Delete) => Verdict::NeedAdmin,
-                ("purchase_receipts", Op::Update) => Verdict::NeedAdmin,
+                // Cashiers may record a receipt; changing or approving one, or changing
+                // what was already sold, is an admin action.
+                ("purchase_receipts" | "purchase_receipt_items", Op::Update | Op::Delete) => {
+                    Verdict::NeedAdmin
+                }
+                ("sale_items", Op::Update) => Verdict::NeedAdmin,
+                // An upsert could rewrite a line after the price check has seen it.
+                ("sale_items", Op::Insert)
+                    if lowered.contains("on conflict") || lowered.contains("replace into") =>
+                {
+                    Verdict::NeedAdmin
+                }
                 ("products", Op::Insert) => Verdict::NeedAdmin,
                 ("products", Op::Update)
                     if lowered.contains("cost_price") || lowered.contains("selling_price") =>
@@ -173,6 +184,13 @@ pub fn classify(query: &str) -> Verdict {
     }
 
     verdict
+}
+
+/// Whether a statement adds sale lines, whose prices must then be checked.
+pub fn adds_sale_lines(query: &str) -> bool {
+    writes(&tokenize(query))
+        .iter()
+        .any(|(op, table)| *op == Op::Insert && table == "sale_items")
 }
 
 /// `role` is the logged-in user's role (None when nobody is logged in).
@@ -259,6 +277,27 @@ mod tests {
     }
 
     #[test]
+    fn cashier_can_receive_stock_but_not_approve_or_reprice() {
+        for query in [
+            "UPDATE purchase_receipts SET status = 'approved'",
+            "UPDATE purchase_receipt_items SET quantity_received = 1",
+            "UPDATE sale_items SET unit_price = 1",
+            "INSERT OR REPLACE INTO sale_items (id) VALUES ($1)",
+            "INSERT INTO sale_items (id) VALUES ($1) ON CONFLICT(id) DO UPDATE SET unit_price = 1",
+        ] {
+            assert_eq!(classify(query), Verdict::NeedAdmin, "{query}");
+        }
+        for query in [
+            "INSERT INTO purchase_receipts (id) VALUES ($1)",
+            "INSERT INTO purchase_receipt_items (purchase_receipt_id) VALUES ($1)",
+        ] {
+            assert_eq!(classify(query), Verdict::Allow, "{query}");
+        }
+        assert!(adds_sale_lines("INSERT INTO sale_items (sale_id) VALUES ($1)"));
+        assert!(!adds_sale_lines("INSERT INTO sales (id) VALUES ($1)"));
+    }
+
+    #[test]
     fn settings_need_super_admin() {
         assert_eq!(classify("UPDATE admin_settings SET value = $1 WHERE key = $2"), Verdict::NeedSuperAdmin);
     }
@@ -266,7 +305,7 @@ mod tests {
     #[test]
     fn upsert_clause_is_not_a_second_write() {
         assert_eq!(
-            classify("INSERT INTO sale_items (id) VALUES (1) ON CONFLICT(id) DO UPDATE SET id = 2"),
+            classify("INSERT INTO debtors (id) VALUES (1) ON CONFLICT(id) DO UPDATE SET id = 2"),
             Verdict::Allow
         );
     }

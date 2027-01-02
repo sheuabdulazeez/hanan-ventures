@@ -1,3 +1,4 @@
+import { parseDbDate } from "@/lib/date";
 import { PurchaseOrder } from "@/database/orders";
 import { format } from "date-fns";
 import { formatCurrency } from "@/lib/utils";
@@ -20,7 +21,7 @@ export const generatePOHtml = (
     settings: POSettings
 ) => {
     const { businessInfo, systemSettings } = settings;
-    const poDate = new Date(po.order_date);
+    const poDate = parseDbDate(po.order_date);
 
     return `
 <!DOCTYPE html>

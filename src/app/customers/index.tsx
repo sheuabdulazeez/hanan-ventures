@@ -1,23 +1,24 @@
-import { useEffect, useState } from 'react'
-import { getCustomers } from '@/database/customers'
-import { TCustomer } from '@/types/database'
-import { Button } from "@/components/ui/button"
+import { parseDbDate } from "@/lib/date";
+import { useEffect,useState } from 'react';
+import { getCustomers } from '@/database/customers';
+import { TCustomer } from '@/types/database';
+import { Button } from "@/components/ui/button";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Search, Edit, UserPlus, Users, Eye } from 'lucide-react'
-import { Link } from 'react-router'
-import { CustomerDetails } from "@/components/CustomerDetails"
-import { motion, AnimatePresence } from "framer-motion"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { format } from "date-fns"
+Table,
+TableBody,
+TableCell,
+TableHead,
+TableHeader,
+TableRow,
+} from "@/components/ui/table";
+import { Card,CardContent,CardHeader } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Search,Edit,UserPlus,Users,Eye } from 'lucide-react';
+import { Link } from 'react-router';
+import { CustomerDetails } from "@/components/CustomerDetails";
+import { motion,AnimatePresence } from "framer-motion";
+import { Avatar,AvatarFallback } from "@/components/ui/avatar";
+import { format } from "date-fns";
 
 export default function Customers() {
   const [customers, setCustomers] = useState<TCustomer[]>([])
@@ -127,14 +128,13 @@ export default function Customers() {
                         <TableCell className="px-6 py-4">
                           <div className="flex items-center gap-3">
                             <Avatar className="w-10 h-10 border border-slate-100 transition-transform group-hover:scale-110">
-                              <AvatarImage src={`https://api.dicebear.com/6.x/initials/svg?seed=${customer.name}`} />
                               <AvatarFallback className="bg-slate-100 text-slate-600 font-bold text-xs">
                                 {customer.name.split(" ").map(n => n[0]).join("")}
                               </AvatarFallback>
                             </Avatar>
                             <div>
                               <p className="font-black text-slate-900 text-sm leading-tight">{customer.name}</p>
-                              <p className="text-[10px] font-medium text-slate-400 tracking-tight">Joined {format(new Date(customer.created_at), 'MMM yyyy')}</p>
+                              <p className="text-[10px] font-medium text-slate-400 tracking-tight">Joined {format(parseDbDate(customer.created_at), 'MMM yyyy')}</p>
                             </div>
                           </div>
                         </TableCell>

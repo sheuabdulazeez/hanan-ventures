@@ -150,8 +150,8 @@ export async function createSale(
         sale.employee_id,
         totalAmount,
         discount,
-        round2(sale.total_cost),
-        round2(sale.gross_profit),
+        round2(sale.total_cost ?? 0),
+        round2(sale.gross_profit ?? 0),
       ]
     );
 
@@ -451,4 +451,50 @@ export async function getSaleReturns(saleId: string) {
      ORDER BY r.created_at DESC`,
     [saleId]
   );
+}
+
+export type TCustomerProductSales = {
+  product_id: string;
+  product_name: string;
+  unit: string | null;
+  quantity: number;
+  amount: number;
+};
+
+/**
+ * What one customer bought from `start` (inclusive) to `end` (exclusive), grouped
+ * by product and selling unit, net of returns. Amounts are line totals, so a
+ * discount given on a whole sale is not taken off.
+ */
+export async function getCustomerProductSales(customerId: string, start: Date, end: Date) {
+  const db = new Database();
+  return await db.select<TCustomerProductSales[]>(
+    `
+    SELECT si.product_id,
+           p.name as product_name,
+           cu.abbrev as unit,
+           SUM(si.quantity - si.returned_quantity) as quantity,
+           SUM(si.total_price * (si.quantity - si.returned_quantity) / si.quantity) as amount
+    FROM sale_items si
+    JOIN sales s ON s.id = si.sale_id
+    JOIN products p ON p.id = si.product_id
+    LEFT JOIN common_units cu ON cu.id = si.unit_used
+    WHERE s.customer_id = $1 AND s.created_at >= $2 AND s.created_at < $3
+    GROUP BY si.product_id, p.name, cu.abbrev
+    HAVING SUM(si.quantity - si.returned_quantity) > 0
+    ORDER BY amount DESC
+    `,
+    [customerId, toSqlUtc(start), toSqlUtc(end)]
+  );
+}
+
+/** Money paid back on returns and voids, per sale and refund method. */
+export async function getSaleRefunds() {
+  const db = new Database();
+  return await db.select<{ sale_id: string; refund_method: string; amount: number }[]>(`
+    SELECT sale_id, refund_method, SUM(refund_amount) as amount
+    FROM sale_returns
+    WHERE refund_amount > 0
+    GROUP BY sale_id, refund_method
+  `);
 }

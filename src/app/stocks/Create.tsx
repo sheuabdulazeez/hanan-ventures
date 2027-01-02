@@ -1,31 +1,31 @@
 import { motion } from 'framer-motion'
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Form,FormControl,FormField,FormItem,FormLabel,FormMessage } from "@/components/ui/form"
+import { Card,CardContent,CardDescription,CardHeader,CardTitle } from "@/components/ui/card"
 import { toast } from "@/hooks/use-toast"
 import {
-  Loader2,
-  PackagePlus,
-  ArrowLeft,
-  Package,
-  Tag,
-  DollarSign,
-  TrendingUp,
-  Box,
-  AlertTriangle,
-  ShieldCheck
+Loader2,
+PackagePlus,
+ArrowLeft,
+Package,
+Tag,
+DollarSign,
+TrendingUp,
+Box,
+AlertTriangle,
+ShieldCheck
 } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
-import { createProduct, getCommonUnits } from '@/database/products'
+import { createProduct,getCommonUnits } from '@/database/products'
 import { useNavigate } from 'react-router'
-import { TCommonUnit, TProductUnit } from '@/types/database'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { TCommonUnit,TProductUnit } from '@/types/database'
+import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
-import { Minus, Info, LayoutGrid, Plus } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Minus,LayoutGrid,Plus } from 'lucide-react'
+import { useEffect,useState } from 'react'
 import { cn } from '@/lib/utils'
 import { Label } from '@/components/ui/label'
 
@@ -151,7 +151,7 @@ export default function CreateStock() {
         category: values.category,
         quantity_on_hand: values.stock,
         reorder_level: values.stockAlert,
-        base_unit: values.unitId || null, // The main unit is the base unit
+        base_unit: (values.unitId || null) as string, // The main unit is the base unit
         product_units: finalUnits
       })
 

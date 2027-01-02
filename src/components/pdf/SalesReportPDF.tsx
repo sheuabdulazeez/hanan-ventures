@@ -1,5 +1,5 @@
-import * as React from "react";
-import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { parseDbDate } from "@/lib/date";
+import { Document,Page,StyleSheet,Text,View } from "@react-pdf/renderer";
 import { format } from "date-fns";
 import { TSale } from "@/types/database";
 import { useAppStore } from "@/lib/store";
@@ -51,8 +51,9 @@ const styles = StyleSheet.create({
 });
 
 export default function SalesReportPDF({ sales, title, businessName, totals }: SalesReportPDFProps) {
-  const { currencySymbol } = useAppStore((state) => state.systemSettings);
-  const totalAmount = sales.reduce((sum, s) => sum + (s.total_amount || 0), 0);
+  // Read directly: hooks that subscribe to a store do not work inside the PDF renderer.
+  const { currencySymbol } = useAppStore.getState().systemSettings;
+  const totalAmount = sales.reduce((sum, s) => sum + (s.total_amount || 0) - (s.returned_amount || 0), 0);
   const paymentTotals = {
     cash: 0,
     pos: 0,
@@ -85,11 +86,11 @@ export default function SalesReportPDF({ sales, title, businessName, totals }: S
           const methods = payments.map((p) => p.payment_method).join(", ");
           return (
             <View key={sale.id} style={styles.row}>
-              <Text style={styles.colDate}>{format(new Date(sale.created_at), "yyyy-MM-dd")}</Text>
+              <Text style={styles.colDate}>{format(parseDbDate(sale.created_at), "yyyy-MM-dd")}</Text>
               <Text style={styles.colRef}>{sale.id.slice(-8).toUpperCase()}</Text>
               <Text style={styles.colCustomer}>{sale.customer_name || "Guest"}</Text>
               <Text style={styles.colCashier}>{sale.employee_name || "-"}</Text>
-              <Text style={styles.colAmount}>{currencySymbol}{sale.total_amount.toLocaleString()}</Text>
+              <Text style={styles.colAmount}>{currencySymbol}{(sale.total_amount - (sale.returned_amount || 0)).toLocaleString()}</Text>
               <Text style={styles.colMethods}>{methods || "-"}</Text>
             </View>
           );
@@ -100,7 +101,7 @@ export default function SalesReportPDF({ sales, title, businessName, totals }: S
           <Text style={styles.colRef}></Text>
           <Text style={styles.colCustomer}></Text>
           <Text style={styles.colCashier}></Text>
-          <Text style={[styles.colAmount, styles.bold]}>₦{totalAmount.toLocaleString()}</Text>
+          <Text style={[styles.colAmount, styles.bold]}>{currencySymbol}{totalAmount.toLocaleString()}</Text>
           <Text style={styles.colMethods}></Text>
         </View>
 
@@ -108,19 +109,19 @@ export default function SalesReportPDF({ sales, title, businessName, totals }: S
           <Text style={[styles.bold, { marginBottom: 4 }]}>Payment Totals</Text>
           <View style={styles.row}>
             <Text>Cash</Text>
-            <Text>₦{paymentTotals.cash.toLocaleString()}</Text>
+            <Text>{currencySymbol}{paymentTotals.cash.toLocaleString()}</Text>
           </View>
           <View style={styles.row}>
             <Text>POS</Text>
-            <Text>₦{paymentTotals.pos.toLocaleString()}</Text>
+            <Text>{currencySymbol}{paymentTotals.pos.toLocaleString()}</Text>
           </View>
           <View style={styles.row}>
             <Text>Transfer</Text>
-            <Text>₦{paymentTotals.transfer.toLocaleString()}</Text>
+            <Text>{currencySymbol}{paymentTotals.transfer.toLocaleString()}</Text>
           </View>
           <View style={[styles.row, { borderTopWidth: 1, borderTopColor: "#111", paddingTop: 4 }]}>
             <Text style={styles.bold}>Total</Text>
-            <Text style={styles.bold}>₦{paymentTotals.total.toLocaleString()}</Text>
+            <Text style={styles.bold}>{currencySymbol}{paymentTotals.total.toLocaleString()}</Text>
           </View>
         </View>
       </Page>

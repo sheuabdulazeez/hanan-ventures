@@ -1,10 +1,11 @@
-import { useState, useEffect } from "react";
-import { getPendingReceipts, approveReceipt, PurchaseReceipt, PurchaseReceiptItem } from "@/database/orders";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { parseDbDate } from "@/lib/date";
+import { useState,useEffect } from "react";
+import { getPendingReceipts,approveReceipt,PurchaseReceipt,PurchaseReceiptItem } from "@/database/orders";
+import { Card,CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
 import { useAppStore } from "@/lib/store";
-import { Loader2, CheckCircle2, ClipboardCheck } from "lucide-react";
+import { Loader2,CheckCircle2,ClipboardCheck } from "lucide-react";
 
 // Extended type for display
 interface ExtendedReceipt extends PurchaseReceipt {
@@ -85,7 +86,7 @@ export default function Approvals({ onUpdate }: { onUpdate?: () => void }) {
                                             PO #{receipt.po_ref.substring(0, 8)}
                                         </span>
                                         <span className="text-xs text-slate-400 font-medium">
-                                            • {new Date(receipt.received_date).toLocaleString()}
+                                            • {parseDbDate(receipt.received_date).toLocaleString()}
                                         </span>
                                     </div>
                                     <h3 className="font-bold text-slate-900 text-lg">{receipt.supplier_name}</h3>

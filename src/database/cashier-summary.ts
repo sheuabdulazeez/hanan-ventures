@@ -11,9 +11,15 @@ export interface ProductSummaryRow {
   quantity: number;
 }
 
+/** Everyone who can ring up a sale, including the super admin the team list hides. */
+export async function getCashiers() {
+  const db = await initDatabase();
+  return await db.select<{ id: string; name: string }[]>("SELECT id, name FROM users ORDER BY name ASC");
+}
+
 export async function getPaymentSummaryByDate(cashierId: string, date: string): Promise<PaymentSummaryRow[]> {
   const db = await initDatabase();
-  // Money taken in by this cashier's sales, less refunds this user paid out that day.
+  // Money taken in by this cashier's sales and debt collections, less refunds this user paid out that day.
   return await db.select<PaymentSummaryRow[]>(`
     SELECT payment_method, COALESCE(SUM(total), 0) as total
     FROM (
@@ -24,6 +30,12 @@ export async function getPaymentSummaryByDate(cashierId: string, date: string): 
         AND date(s.created_at, 'localtime') = $2
       GROUP BY sp.payment_method
       UNION ALL
+      SELECT dp.payment_method as payment_method, SUM(dp.amount_paid) as total
+      FROM debtor_payments dp
+      WHERE dp.employee_id = $1
+        AND date(dp.payment_date, 'localtime') = $2
+      GROUP BY dp.payment_method
+      UNION ALL
       SELECT r.refund_method as payment_method, -SUM(r.refund_amount) as total
       FROM sale_returns r
       WHERE r.employee_id = $1
@@ -33,6 +45,17 @@ export async function getPaymentSummaryByDate(cashierId: string, date: string): 
     )
     GROUP BY payment_method
   `, [cashierId, date]);
+}
+
+/** What this user collected on old debts that day (already part of the payment summary). */
+export async function getDebtCollectedByDate(cashierId: string, date: string): Promise<number> {
+  const db = await initDatabase();
+  const row = await db.selectOne<{ total: number }>(
+    `SELECT COALESCE(SUM(amount_paid), 0) as total FROM debtor_payments
+     WHERE employee_id = $1 AND date(payment_date, 'localtime') = $2`,
+    [cashierId, date]
+  );
+  return row?.total || 0;
 }
 
 export async function getProductSummaryByDate(cashierId: string, date: string): Promise<ProductSummaryRow[]> {

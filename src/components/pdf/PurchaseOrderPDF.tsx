@@ -1,5 +1,5 @@
-import * as React from "react";
-import { Document, Page, StyleSheet, Text, View, Image } from "@react-pdf/renderer";
+import { parseDbDate } from "@/lib/date";
+import { Document,Page,StyleSheet,Text,View,Image } from "@react-pdf/renderer";
 import { format } from "date-fns";
 import { PurchaseOrder } from "@/database/orders";
 
@@ -76,7 +76,7 @@ export default function PurchaseOrderPDF({ po, settings }: PurchaseOrderPDFProps
 
         <View style={styles.row}>
           <Text><Text style={styles.label}>PO #:</Text> {po.id?.slice(-8).toUpperCase()}</Text>
-          <Text><Text style={styles.label}>Date:</Text> {po.order_date ? format(new Date(po.order_date), "dd/MM/yyyy") : ""}</Text>
+          <Text><Text style={styles.label}>Date:</Text> {po.order_date ? format(parseDbDate(po.order_date), "dd/MM/yyyy") : ""}</Text>
         </View>
         <View style={styles.row}>
           <Text><Text style={styles.label}>Supplier:</Text> {po.supplier_name || "-"}</Text>
