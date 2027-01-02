@@ -5,7 +5,7 @@ import { useAppStore } from "@/lib/store";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
-import { Eye,EyeOff,ShoppingCart } from "lucide-react";
+import { Eye,EyeOff } from "lucide-react";
 import {
 Card,
 CardContent,
@@ -57,10 +57,8 @@ export default function AuthForm() {
     <Card className="w-full max-w-md">
       <CardHeader className="text-center">
         <div className="flex items-center justify-center space-x-2 mb-4">
-          {!businessInfo.logo ? (
-            <div className="h-10 w-10 rounded-lg bg-accent flex items-center justify-center">
-              <ShoppingCart className="h-6 w-6 text-accent-foreground" />
-            </div>
+          {businessInfo.logo ? (
+            <img src={businessInfo.logo} alt="" className="h-10 w-10 rounded-lg object-contain" />
           ) : null}
 
           <h1 className="text-2xl font-bold text-foreground">

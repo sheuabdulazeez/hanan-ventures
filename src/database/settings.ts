@@ -11,6 +11,11 @@ export async function getAdminSettings() {
     acc[cur.key] = cur.value
     return acc
   }, {} as TAdminSettingByKey)
+  // Fresh databases are seeded with the placeholder "logo.png", which isn't a
+  // loadable image. Only an uploaded logo (stored as a data URL) counts.
+  if (!/^data:image\//.test(settingsByKey.logo || "")) {
+    settingsByKey.logo = ""
+  }
   return settingsByKey
 }
 

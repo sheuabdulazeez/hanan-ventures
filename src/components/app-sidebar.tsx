@@ -1,6 +1,5 @@
 import * as React from "react";
 import {
-AudioWaveform,
 Boxes,
 ChevronDown,
 FileText,
@@ -127,17 +126,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <div className="flex flex-col gap-4">
           {/* Business Info Section */}
           <div className="flex items-center gap-3 px-1 transition-all group-data-[collapsible=icon]:opacity-0">
-            {businessInfo.logo ? (
+            {businessInfo.logo && (
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-sidebar-border bg-white shadow-sm overflow-hidden">
                 <img
                   src={businessInfo.logo}
                   alt={businessInfo.name}
                   className="h-full w-full object-cover"
                 />
-              </div>
-            ) : (
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-lg shadow-emerald-600/20">
-                <AudioWaveform className="h-6 w-6" />
               </div>
             )}
             <div className="flex flex-col gap-0.5 overflow-hidden">
